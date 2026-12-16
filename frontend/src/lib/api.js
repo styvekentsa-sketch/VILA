@@ -1,5 +1,8 @@
 const TOKEN_KEY = 'vila_token'
 
+/** Sent after every change the server accepted, so open live views fetch their data again. */
+export const CHANGED = 'vila:changed'
+
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
 export const setToken = (token) =>
   token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY)
@@ -43,6 +46,7 @@ export async function api(path, { method = 'GET', body, signal, onProgress } = {
     throw new ApiError('The VILA server is not reachable.', 0)
   }
 
+  if (response.ok && method !== 'GET') window.dispatchEvent(new CustomEvent(CHANGED, { detail: { path, method } }))
   if (response.status === 204) return null
   const data = await response.json().catch(() => null)
 

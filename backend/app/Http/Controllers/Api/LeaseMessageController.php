@@ -25,7 +25,7 @@ class LeaseMessageController extends Controller
 
         $lease->messages()->where('receiver_id', $user->id)->where('is_read', false)->update(['is_read' => true]);
 
-        return $lease->messages()->where('id', '>', $afterId)->with('sender:id,name')->get()
+        return $lease->messages()->where('id', '>', $afterId)->with('sender:id,name,avatar')->get()
             ->map(fn (Message $message) => $this->present($message, $user->id))->all();
     }
 
@@ -61,7 +61,7 @@ class LeaseMessageController extends Controller
             'lease_id' => $lease->id,
             'content' => trim($content),
             'is_read' => false,
-        ])->load('sender:id,name');
+        ])->load('sender:id,name,avatar');
 
         return response()->json($this->present($message, $user->id), 201);
     }
@@ -72,6 +72,7 @@ class LeaseMessageController extends Controller
             'id' => $message->id,
             'content' => $message->content,
             'sender_name' => $message->sender->name,
+            'sender_avatar_url' => $message->sender->avatar_url,
             'is_mine' => $message->sender_id === $viewer,
             'is_read' => $message->is_read,
             'created_at' => $message->created_at,

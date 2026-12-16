@@ -1,28 +1,40 @@
 @import "tailwindcss";
 
-/* Light and dark values follow the device setting. The feed is always dark. */
+/* `dark:` classes follow the chosen appearance (html[data-theme]), not the device. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* Light is the default: crisp neutral surfaces, navy text, sharp borders. */
 :root {
-  color-scheme: light dark;
-  --page: #f7f7f9;
+  color-scheme: light;
+  --page: #f8fafc;
   --card: #ffffff;
+  --subtle: #f1f5f9;
   --ink: #132247;
-  --muted: #586079;
-  --line: #e1e4ec;
+  --muted: #4b5568;
+  --line: #dce2ea;
   --danger: #c22f2c;
   --success: #12734a;
+  --shimmer: rgb(255 255 255 / 0.6);
+  --scrim: rgb(19 34 71 / 0.42);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #09090b;
-    --card: #17181c;
-    --ink: #f3f4f7;
-    --muted: #a3a8b5;
-    --line: #2c2e36;
-    --danger: #ff8f8c;
-    --success: #5fd39c;
-  }
+/* Dark: layered blue-grey neutrals instead of pure black, with the same accents. */
+[data-theme=dark] {
+  color-scheme: dark;
+  --page: #11141b;
+  --card: #1a1e27;
+  --subtle: #222733;
+  --ink: #eef1f6;
+  --muted: #a3abbb;
+  --line: #2d3340;
+  --danger: #ff8f8c;
+  --success: #5fd39c;
+  --shimmer: rgb(255 255 255 / 0.06);
+  --scrim: rgb(5 7 11 / 0.66);
 }
+
+/* A theme switch repaints in one frame, without colours fading through each other. */
+.theme-switching, .theme-switching * { transition: none !important; }
 
 @theme {
   --color-coral: #ff5e5b;
@@ -39,6 +51,7 @@
 @theme inline {
   --color-page: var(--page);
   --color-card: var(--card);
+  --color-subtle: var(--subtle);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
@@ -84,6 +97,12 @@
   .input {
     @apply min-h-11 w-full rounded-xl border border-line bg-card px-3 py-2 text-ink placeholder:text-muted;
   }
+  /* Text areas grow with what is typed, so they never show a scrollbar of their own inside the page. */
+  textarea.input {
+    field-sizing: content;
+    min-height: 5.5rem;
+    max-height: 60dvh;
+  }
   .upload-bar {
     @apply h-2 w-full appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-coral [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-coral [&::-webkit-progress-value]:transition-all;
   }
@@ -95,7 +114,7 @@
   }
   .skeleton {
     @apply rounded-xl bg-line/70;
-    background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
+    background-image: linear-gradient(90deg, transparent, var(--shimmer), transparent);
     background-size: 200% 100%;
     animation: shimmer 1.2s linear infinite;
   }
@@ -166,7 +185,7 @@ dialog.sheet {
   dialog.sheet { margin: auto; max-width: 26rem; border-radius: 24px; animation-name: dialog-in; }
 }
 dialog.sheet::backdrop {
-  background: rgb(9 9 11 / 0.62); backdrop-filter: blur(3px);
+  background: var(--scrim); backdrop-filter: blur(2px);
   animation: dim-in 240ms ease both;
 }
 
@@ -194,3 +213,10 @@ dialog.sheet::backdrop {
   }
   .mask-line > * { transform: none; }
 }
+
+/* The one scroll area of each page: a thin scrollbar in the colours of the theme. */
+main {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+main:hover { scrollbar-color: var(--muted) transparent; }

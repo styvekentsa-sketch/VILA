@@ -5,6 +5,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Collapse, ConfirmDialog, Sheet, SuccessMark, SwapIcon } from '../components/motion.jsx'
+import Avatar from '../components/Avatar.jsx'
 import PaymentPanel from '../components/PaymentPanel.jsx'
 import StatTile from '../components/StatTile.jsx'
 import { Button, ErrorNote, Field, Loadable, Page, StatusBadge } from '../components/ui.jsx'
@@ -28,7 +29,7 @@ const isRunning = (lease) => ['active', 'notice_given'].includes(lease.status)
  */
 export default function LeaseDetail() {
   const { id } = useParams()
-  const lease = useApi(`/leases/${id}`, { keep: true })
+  const lease = useApi(`/leases/${id}`, { keep: true, live: 8000 })
   return <Loadable {...lease} skeleton="page">{lease.data && <Hub lease={lease.data} reload={lease.reload} setLease={lease.setData} />}</Loadable>
 }
 
@@ -57,7 +58,7 @@ function Hub({ lease, reload, setLease }) {
         <StatusBadge status={lease.status} />
       </header>
       <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <span>{lease.is_tenant ? 'Landlord' : 'Tenant'}: <b>{other.name}</b></span>
+        <span className="flex items-center gap-2"><Avatar user={other} size="sm" />{lease.is_tenant ? 'Landlord' : 'Tenant'}: <b>{other.name}</b></span>
         <a href={`tel:${other.phone}`} className="flex min-h-11 items-center gap-1.5 font-medium whitespace-nowrap underline"><Phone className="size-4" /> {formatPhone(other.phone)}</a>
       </p>
 
@@ -86,7 +87,7 @@ function Hub({ lease, reload, setLease }) {
 
       <div key={tab} className="fade-in">
         {tab === 'lease' && <LeaseTab lease={lease} setLease={setLease} />}
-        {tab === 'bills' && <BillsTab lease={lease} reload={reload} />}
+        {tab === 'bills' && <BillsTab lease={lease} reload={reload} setLease={setLease} />}
         {tab === 'repairs' && <RepairsTab lease={lease} reload={reload} />}
         {tab === 'messages' && <MessagesTab key={lease.id} lease={lease} onRead={markRead} />}
       </div>
@@ -252,16 +253,27 @@ function RenewalSheet({ busy, onClose, onSend }) {
 
 /* ---------- Rent and bills ---------- */
 
-function BillsTab({ lease, reload }) {
+function BillsTab({ lease, reload, setLease }) {
   const toast = useToast()
   const [paying, setPaying] = useState(null)
   const open = lease.invoices.filter((invoice) => invoice.status !== 'paid').sort((a, b) => a.due_date.localeCompare(b.due_date))
   const paid = lease.invoices.filter((invoice) => invoice.status === 'paid')
 
-  const settled = async (invoice) => {
-    const latest = await api(`/invoices/${invoice.id}`).catch(() => null)
-    toast(latest?.status === 'paid' ? `${INVOICE_TYPES[invoice.type]} paid. The receipt is ready.` : 'The payment was not completed.')
+  // The operator has answered: the bill moves to Paid (with its receipt) and the totals drop at once,
+  // then the lease is fetched again so every figure comes from the server.
+  const settled = (invoice, payment) => {
     setPaying(null)
+    if (payment.status === 'paid') {
+      setLease((l) => ({
+        ...l,
+        balance_due: Math.max(0, l.balance_due - invoice.amount),
+        overdue_count: Math.max(0, l.overdue_count - (invoice.status === 'overdue' ? 1 : 0)),
+        invoices: l.invoices.map((i) => (i.id === invoice.id ? { ...i, status: 'paid', paid_at: payment.paid_at, payment } : i)),
+      }))
+      toast(`${INVOICE_TYPES[invoice.type]} paid. The receipt is ready.`)
+    } else {
+      toast('The payment was declined. Nothing was debited; you can try again.', { error: true })
+    }
     reload()
   }
 
@@ -286,7 +298,7 @@ function BillsTab({ lease, reload }) {
                       <Collapse open={paying === invoice.id}>
                         {paying === invoice.id && (
                           <PaymentPanel path={`/invoices/${invoice.id}/payments`} amount={invoice.amount} title={null}
-                            className="mt-3 border-t border-line pt-4" onDone={() => settled(invoice)} />
+                            className="mt-3 border-t border-line pt-4" onDone={(payment) => settled(invoice, payment)} />
                         )}
                       </Collapse>
                     </div>
@@ -542,13 +554,14 @@ function Ticket({ ticket, index, isTenant, reload }) {
 
 /* ---------- Messages ---------- */
 
-/** Scrolls a conversation to its newest message, smoothly unless the reader asked for less motion. */
-function scrollToEnd(box) {
-  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  box.scrollTo({ top: box.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
-}
+const motion = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
 
-/** The conversation of the lease. New messages appear by themselves, every few seconds, while it is open. */
+/**
+ * The conversation of the lease. Like the other sections, it is part of the
+ * page: the page is the only thing that scrolls, and the composer stays pinned
+ * at the bottom of the screen. New messages appear by themselves every few
+ * seconds while it is open.
+ */
 function MessagesTab({ lease, onRead }) {
   const toast = useToast()
   const path = `/leases/${lease.id}/messages`
@@ -559,38 +572,50 @@ function MessagesTab({ lease, onRead }) {
   const [sending, setSending] = useState(null)
   const [unseen, setUnseen] = useState(0)
   const [firstId, setFirstId] = useState(null)
-  const list = useRef(null)
+  const root = useRef(null)
+  const page = useRef(null)
   const field = useRef(null)
   const atBottom = useRef(true)
   const shown = useRef(null)
   const latest = sending ?? data?.at(-1)
+  const other = lease.is_tenant ? lease.landlord : lease.tenant
 
   const loaded = data !== null
   useEffect(() => { if (loaded) onRead() }, [loaded, onRead])
 
+  const toEnd = useCallback((behavior = motion()) => {
+    const box = page.current
+    box?.scrollTo({ top: box.scrollHeight, behavior })
+  }, [])
+
+  // The page (the main area of the app) is the one scroll area: follow it.
+  useEffect(() => {
+    const box = root.current?.closest('main')
+    page.current = box
+    if (!box) return
+    const onScroll = () => {
+      atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 96
+      if (atBottom.current) setUnseen(0)
+    }
+    box.addEventListener('scroll', onScroll, { passive: true })
+    return () => box.removeEventListener('scroll', onScroll)
+  }, [])
+
   // A new message scrolls into view only if the reader was already at the bottom
   // (or wrote it): someone reading older messages is never pulled away from them.
-  // Only the conversation scrolls; the page itself does not move.
   useLayoutEffect(() => {
-    const box = list.current
-    if (!box || !latest || shown.current === latest.id) return
+    if (!page.current || !latest || shown.current === latest.id) return
     const first = shown.current === null
     shown.current = latest.id
     if (first) {
       setFirstId(latest.id)
-      box.scrollTop = box.scrollHeight
+      toEnd()
     } else if (atBottom.current || latest.is_mine) {
-      scrollToEnd(box)
+      toEnd()
     } else {
       setUnseen((n) => n + 1)
     }
-  }, [latest])
-
-  const onScroll = () => {
-    const box = list.current
-    atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 72
-    if (atBottom.current) setUnseen(0)
-  }
+  }, [latest, toEnd])
 
   const send = async (event) => {
     event.preventDefault()
@@ -610,37 +635,51 @@ function MessagesTab({ lease, onRead }) {
   }
 
   return (
-    <section className="card relative flex flex-col overflow-hidden">
-      <Loadable {...thread}>
-        <ol ref={list} onScroll={onScroll} className="grid max-h-[55dvh] min-h-48 content-start gap-2 overflow-y-auto overscroll-contain p-4" role="log" aria-label="Conversation">
-          {data?.length === 0 && !sending && <li className="py-10 text-center text-sm text-muted">No message yet. Everything you write here stays recorded with the lease.</li>}
-          {[...(data ?? []), ...(sending ? [sending] : [])].map((message) => (
-            <li key={message.id} className={`max-w-[85%] ${message.is_mine ? 'justify-self-end' : 'justify-self-start'} ${message.id === 'draft' ? 'reveal opacity-60' : ''} ${!message.is_mine && firstId !== null && message.id > firstId ? 'reveal' : ''}`}>
-              <p className={`rounded-2xl px-4 py-2.5 text-sm whitespace-pre-line ${message.is_mine ? 'rounded-br-md bg-coral text-white' : 'rounded-bl-md bg-page'}`}>{message.content}</p>
-              <p className={`mt-1 text-xs text-muted ${message.is_mine ? 'text-right' : ''}`}>
-                {message.id === 'draft' ? 'Sending' : `${message.is_mine ? 'You' : message.sender_name}, ${formatMoment(message.created_at)}`}
-              </p>
+    <div ref={root}>
+      <section className="card">
+        <Loadable {...thread}>
+          <ol className="grid gap-2 p-4" role="log" aria-label="Conversation">
+            <li className="mb-1 flex items-center gap-1.5 justify-self-center rounded-full bg-page px-3 py-1 text-xs text-muted">
+              <MessageCircle className="size-3.5 shrink-0" /> Kept with lease <span className="font-mono">{lease.lease_code}</span>
             </li>
-          ))}
-        </ol>
-      </Loadable>
-      {unseen > 0 && (
-        <button type="button" onClick={() => { scrollToEnd(list.current); setUnseen(0) }}
-          className="reveal absolute bottom-32 left-1/2 inline-flex min-h-10 -translate-x-1/2 items-center gap-1.5 rounded-full bg-navy px-4 text-sm font-medium text-white shadow-lg transition-transform active:scale-95 dark:bg-white dark:text-navy">
-          <ArrowDown className="size-4" /> {unseen === 1 ? 'New message' : `${unseen} new messages`}
-        </button>
-      )}
-      <form onSubmit={send} className="flex items-end gap-2 border-t border-line p-3">
-        <label htmlFor="message" className="sr-only">Message to {lease.is_tenant ? lease.landlord.name : lease.tenant.name}</label>
-        <textarea ref={field} id="message" rows={1} value={draft} maxLength={1000} placeholder={`Write to ${lease.is_tenant ? lease.landlord.name : lease.tenant.name}`}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form.requestSubmit() } }}
-          className="input min-h-12 flex-1 resize-none" />
-        <Button className="size-12 shrink-0 p-0" aria-label="Send" disabled={!draft.trim() || Boolean(sending)} onPointerDown={(e) => e.preventDefault()}>
-          <SwapIcon on={Boolean(sending)} onIcon={Check} offIcon={Send} className="size-5" />
-        </Button>
-      </form>
-      <p className="flex items-center gap-2 border-t border-line px-4 py-2 text-xs text-muted"><MessageCircle className="size-3.5" /> Messages stay attached to the lease {lease.lease_code}.</p>
-    </section>
+            {data?.length === 0 && !sending && <li className="py-10 text-center text-sm text-muted">No message yet. Everything you write here stays recorded with the lease.</li>}
+            {[...(data ?? []), ...(sending ? [sending] : [])].map((message, i, all) => (
+              <li key={message.id} className={`flex max-w-[85%] items-end gap-2 ${message.is_mine ? 'justify-self-end' : 'justify-self-start'} ${message.id === 'draft' ? 'reveal opacity-60' : ''} ${!message.is_mine && firstId !== null && message.id > firstId ? 'reveal' : ''}`}>
+                {/* Like WhatsApp: the other person's face beside the last message of each run. */}
+                {!message.is_mine && (all[i + 1]?.is_mine === false
+                  ? <span className="mb-5 size-8 shrink-0" aria-hidden="true" />
+                  : <Avatar user={{ name: message.sender_name, avatar_url: message.sender_avatar_url }} size="sm" className="mb-5" />)}
+                <div className="min-w-0">
+                  <p className={`rounded-2xl px-4 py-2.5 text-sm break-words whitespace-pre-line ${message.is_mine ? 'rounded-br-md bg-coral text-white' : 'rounded-bl-md bg-page'}`}>{message.content}</p>
+                  <p className={`mt-1 text-xs text-muted ${message.is_mine ? 'text-right' : ''}`}>
+                    {message.id === 'draft' ? 'Sending' : `${message.is_mine ? 'You' : message.sender_name}, ${formatMoment(message.created_at)}`}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Loadable>
+      </section>
+
+      {/* Pinned to the bottom of the screen while the conversation scrolls with the page. */}
+      <div className="sticky bottom-0 z-10 -mx-4 mt-3 bg-gradient-to-t from-page from-70% to-transparent px-4 pt-4 pb-3 md:-mx-8 md:px-8">
+        {unseen > 0 && (
+          <button type="button" onClick={() => { toEnd(); setUnseen(0) }}
+            className="reveal absolute -top-10 left-1/2 inline-flex min-h-10 -translate-x-1/2 items-center gap-1.5 rounded-full bg-navy px-4 text-sm font-medium text-white shadow-lg transition-transform active:scale-95 dark:bg-white dark:text-navy">
+            <ArrowDown className="size-4" /> {unseen === 1 ? 'New message' : `${unseen} new messages`}
+          </button>
+        )}
+        <form onSubmit={send} className="card flex items-end gap-2 p-2 shadow-lg shadow-navy/5">
+          <label htmlFor="message" className="sr-only">Message to {other.name}</label>
+          <textarea ref={field} id="message" rows={1} value={draft} maxLength={1000} placeholder={`Write to ${other.name}`}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form.requestSubmit() } }}
+            className="input max-h-32 min-h-12 flex-1 resize-none [field-sizing:content]" />
+          <Button className="size-12 shrink-0 p-0" aria-label="Send" disabled={!draft.trim() || Boolean(sending)} onPointerDown={(e) => e.preventDefault()}>
+            <SwapIcon on={Boolean(sending)} onIcon={Check} offIcon={Send} className="size-5" />
+          </Button>
+        </form>
+      </div>
+    </div>
   )
 }

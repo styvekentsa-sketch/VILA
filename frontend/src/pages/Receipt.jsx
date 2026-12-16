@@ -1,7 +1,8 @@
 import { CalendarDays, CircleCheck, Clock, MapPin, ShieldCheck } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 import { Detail, NoReceipt, Paper, PaperPage, Party } from '../components/Paper.jsx'
-import { bookingDates, formatDate, formatIssued, formatPhone, formatPrice, PROVIDERS } from '../lib/format.js'
+import { Provider } from '../components/ProviderLogo.jsx'
+import { bookingDates, formatDate, formatIssued, formatPhone, formatPrice } from '../lib/format.js'
 import { useApi } from '../lib/useApi.js'
 
 export default function Receipt() {
@@ -31,7 +32,7 @@ function BookingPaper({ booking, paid }) {
         <div>
           <p className="text-sm font-medium text-[#5b6478]">Amount paid</p>
           <p className="mt-1 text-3xl font-extrabold tracking-tight tabular-nums sm:text-4xl">{formatPrice(paid.amount)}</p>
-          <p className="mt-1 text-sm text-[#5b6478]">via {PROVIDERS[paid.provider]}</p>
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-[#5b6478]">via <Provider provider={paid.provider} size="size-6" /></p>
         </div>
         <p className="inline-flex -rotate-3 items-center gap-2 rounded-xl border-2 border-[#15803d] px-4 py-2 text-lg font-extrabold tracking-[0.15em] text-[#15803d] uppercase">
           <CircleCheck className="size-5" /> Paid
@@ -89,7 +90,7 @@ function BookingPaper({ booking, paid }) {
       <section>
         <p className="mb-3 text-xs font-bold tracking-[0.15em] text-[#5b6478] uppercase">Payment details</p>
         <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
-          <Detail label="Method" value={PROVIDERS[paid.provider]} />
+          <Detail label="Method" value={<Provider provider={paid.provider} size="size-5" />} />
           <Detail label="Payer number" value={formatPhone(paid.phone_number)} />
           <Detail label="Transaction ID" value={<span className="font-mono">{paid.transaction_ref}</span>} />
           <Detail label="Date and time" value={formatIssued(paid.paid_at)} />

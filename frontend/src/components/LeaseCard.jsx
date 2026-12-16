@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { formatDate, formatPrice } from '../lib/format.js'
 import { coverOf } from '../lib/media.js'
 import { useUnread } from '../lib/unread.js'
+import Avatar from './Avatar.jsx'
 import { StatusBadge } from './ui.jsx'
 
 /** One lease in a list, with what needs attention: money due, open repairs, unread messages. */
@@ -17,7 +18,7 @@ export default function LeaseCard({ lease, index = 0 }) {
         {image && <img src={image} alt="" className="size-20 shrink-0 rounded-xl object-cover object-[50%_65%]" />}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm text-muted">{lease.is_tenant ? 'Landlord' : 'Tenant'}: {other.name}</span>
+            <span className="flex min-w-0 items-center gap-2 text-sm text-muted"><Avatar user={other} size="xs" /><span className="truncate">{lease.is_tenant ? 'Landlord' : 'Tenant'}: {other.name}</span></span>
             <StatusBadge status={lease.status} />
           </div>
           <h3 className="mt-1 line-clamp-1 font-semibold">{lease.property.title}</h3>

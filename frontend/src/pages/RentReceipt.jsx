@@ -1,7 +1,8 @@
 import { CalendarDays, CircleCheck, FileSignature, MapPin, ShieldCheck } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 import { Detail, NoReceipt, Paper, PaperPage, Party } from '../components/Paper.jsx'
-import { formatDate, formatIssued, formatPhone, formatPrice, INVOICE_TYPES, PROVIDERS } from '../lib/format.js'
+import { Provider } from '../components/ProviderLogo.jsx'
+import { formatDate, formatIssued, formatPhone, formatPrice, INVOICE_TYPES } from '../lib/format.js'
 import { useApi } from '../lib/useApi.js'
 
 /** Receipt of a paid lease invoice. For the rent, it is the formal "quittance de loyer". */
@@ -96,7 +97,7 @@ function InvoicePaper({ invoice }) {
       <section>
         <p className="mb-3 text-xs font-bold tracking-[0.15em] text-[#5b6478] uppercase">Payment details</p>
         <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
-          <Detail label="Method" value={PROVIDERS[payment.provider]} />
+          <Detail label="Method" value={<Provider provider={payment.provider} size="size-5" />} />
           {payment.phone_number && <Detail label="Payer number" value={formatPhone(payment.phone_number)} />}
           <Detail label="Transaction ID" value={<span className="font-mono">{payment.transaction_ref}</span>} />
           <Detail label="Date and time" value={formatIssued(payment.paid_at)} />

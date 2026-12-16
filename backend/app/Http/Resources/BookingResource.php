@@ -12,7 +12,7 @@ class BookingResource extends JsonResource
         $isTenant = $this->tenant_id === $request->user()->id;
         // Telephone numbers are exchanged only once the request is confirmed.
         $isAccepted = in_array($this->status, ['confirmed', 'completed'], true);
-        $person = fn ($user) => ['name' => $user->name, 'phone' => $isAccepted ? $user->phone : null];
+        $person = fn ($user) => ['name' => $user->name, 'phone' => $isAccepted ? $user->phone : null, 'avatar_url' => $user->avatar_url];
 
         return [
             'id' => $this->id,

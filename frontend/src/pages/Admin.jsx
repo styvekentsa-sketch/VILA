@@ -5,6 +5,7 @@ import { ScrollRow } from '../components/motion.jsx'
 import StatTile from '../components/StatTile.jsx'
 import { Button, ErrorNote, Loadable, Page } from '../components/ui.jsx'
 import { api } from '../lib/api.js'
+import ProviderLogo from '../components/ProviderLogo.jsx'
 import { formatPrice, humanize, PROVIDERS } from '../lib/format.js'
 import { useToast } from '../lib/toast.js'
 import { useApi } from '../lib/useApi.js'
@@ -14,9 +15,9 @@ const sum = (counts) => Object.values(counts).reduce((a, b) => a + b, 0)
 
 export default function Admin() {
   const [status, setStatus] = useState('pending')
-  const overview = useApi('/admin/overview')
+  const overview = useApi('/admin/overview', { live: 15000 })
   // The previous list stays visible while another status loads.
-  const listings = useApi(`/admin/properties?status=${status}`, { keep: true })
+  const listings = useApi(`/admin/properties?status=${status}`, { keep: true, live: 15000 })
   const [error, setError] = useState(null)
   const toast = useToast()
 
@@ -45,7 +46,7 @@ export default function Admin() {
             <StatTile label="Properties" value={sum(stats.properties)} note={`${stats.properties.pending ?? 0} to review`} />
             <StatTile label="Bookings and visits" value={sum(stats.bookings)} note={`${stats.bookings.confirmed ?? 0} confirmed`} />
             <StatTile label="Simulated payments" value={formatPrice(stats.paid_total)}
-              note={Object.entries(stats.paid_by_provider).map(([name, total]) => <span key={name} className="block">{PROVIDERS[name]}: {formatPrice(total)}</span>)} />
+              note={Object.entries(stats.paid_by_provider).map(([name, total]) => <span key={name} className="mt-1 flex items-center gap-2"><ProviderLogo provider={name} className="size-5 rounded-md" /> {formatPrice(total)}<span className="sr-only"> by {PROVIDERS[name]}</span></span>)} />
           </div>
         )}
       </Loadable>

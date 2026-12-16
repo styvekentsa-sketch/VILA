@@ -1,6 +1,7 @@
 import { Bath, BedDouble, BadgeCheck, Bookmark, Compass, Heart, MapPin, Maximize, MessageCircle, RotateCcw, Volume2, VolumeX, WifiOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import Avatar from '../components/Avatar.jsx'
 import { ExpandLink, SwapIcon } from '../components/motion.jsx'
 import { formatPrice, LISTING_TYPES } from '../lib/format.js'
 import { coverOf, videoOf } from '../lib/media.js'
@@ -111,7 +112,7 @@ function Slide({ property, muted, onVisible }) {
               {property.bedrooms > 0 && <span className="flex items-center gap-1.5"><BedDouble className="size-4" aria-label="Bedrooms" /> {property.bedrooms}</span>}
               {property.bathrooms > 0 && <span className="flex items-center gap-1.5"><Bath className="size-4" aria-label="Bathrooms" /> {property.bathrooms}</span>}
               {property.area_sqm && <span className="flex items-center gap-1.5"><Maximize className="size-4" aria-label="Area" /> {property.area_sqm} m²</span>}
-              <span className="flex items-center gap-1.5">{property.landlord.name} {property.landlord.is_verified && <BadgeCheck className="size-4 text-sunset" aria-label="Verified landlord" />}</span>
+              <span className="flex items-center gap-1.5"><Avatar user={property.landlord} size="xs" className="ring-1 ring-white/70" /> {property.landlord.name} {property.landlord.is_verified && <BadgeCheck className="size-4 text-sunset" aria-label="Verified landlord" />}</span>
             </div>
           </div>
         </div>

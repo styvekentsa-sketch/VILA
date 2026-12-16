@@ -3,6 +3,8 @@ import { useLayoutEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/auth.js'
 import { useUnread } from '../lib/unread.js'
+import Avatar from './Avatar.jsx'
+import { ThemeButton } from './ThemeSwitch.jsx'
 
 const item = (to, label, icon) => ({ to, label, icon })
 
@@ -31,10 +33,10 @@ export default function Shell() {
   }, [pathname, hash])
 
   return (
-    <div className="flex h-dvh flex-col md:flex-row">
+    <div className="flex h-dvh flex-col overflow-hidden md:flex-row">
       <nav
         aria-label="Main"
-        className={`order-last flex shrink-0 border-t pb-[env(safe-area-inset-bottom)] md:order-first md:w-20 md:flex-col md:gap-1 md:border-t-0 md:border-r md:p-3 lg:w-60 ${onFeed ? 'border-white/10 bg-night text-white' : 'border-line bg-card'}`}
+        className={`order-last flex shrink-0 border-t pb-[env(safe-area-inset-bottom)] md:order-first md:w-20 md:flex-col md:gap-1 md:border-t-0 md:border-r md:p-3 lg:w-60 border-line bg-card`}
       >
         <Link to="/" className="mb-4 hidden md:block">
           <img src="/vila-logo.png" alt="VILA home" className="size-12 rounded-xl bg-white p-1" />
@@ -50,18 +52,25 @@ export default function Shell() {
               }`
             }
           >
-            <span className="relative">
-              <Icon className="size-6 lg:size-5" />
+            <span className="relative flex">
+              {to === '/account' ? <Avatar user={user} size="size-6 text-[10px] lg:size-5 lg:text-[9px]" className="align-top" /> : <Icon className="size-6 lg:size-5" />}
               {to === '/tenancy' && unread > 0 && (
-                <span key={unread} className={`pop absolute -top-1.5 -right-2.5 min-w-5 rounded-full bg-coral px-1 text-center text-[11px] leading-5 font-bold text-white ring-2 ${onFeed ? 'ring-night' : 'ring-card'}`}>{unread > 9 ? '9+' : unread}</span>
+                <span key={unread} aria-hidden="true" className={`pop absolute -top-1.5 -right-2.5 min-w-5 lg:hidden rounded-full bg-coral px-1 text-center text-[11px] leading-5 font-bold text-white ring-2 ring-card`}>{unread > 9 ? '9+' : unread}</span>
               )}
             </span>
             {label}
+            {to === '/tenancy' && unread > 0 && (
+              <span key={unread} aria-hidden="true" className="pop ml-auto hidden min-w-6 rounded-full bg-coral px-1.5 text-center text-xs leading-6 font-bold text-white lg:inline-block">{unread > 9 ? '9+' : unread}</span>
+            )}
             {to === '/tenancy' && unread > 0 && <span className="sr-only">, {unread} unread {unread > 1 ? 'messages' : 'message'}</span>}
           </NavLink>
         ))}
+        <ThemeButton className="mt-auto hidden md:flex" />
       </nav>
-      <main ref={main} className={`min-h-0 flex-1 ${onFeed ? 'bg-night' : 'overflow-y-auto overscroll-y-contain'}`}>
+      {/* The only scroll area of the app. "relative" keeps hidden form fields
+          (position: absolute) inside it, so they never lengthen the window and
+          add a second scrollbar. */}
+      <main ref={main} className={`relative min-h-0 flex-1 ${onFeed ? 'bg-night md:bg-page' : 'overflow-y-auto overscroll-y-contain'}`}>
         <Outlet />
       </main>
     </div>

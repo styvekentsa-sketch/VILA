@@ -3,16 +3,17 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ConfirmDialog, SuccessMark, SwapIcon } from '../components/motion.jsx'
 import PaymentPanel from '../components/PaymentPanel.jsx'
+import { Provider } from '../components/ProviderLogo.jsx'
 import { Button, ErrorNote, Loadable, Page, StatusBadge } from '../components/ui.jsx'
 import { api } from '../lib/api.js'
-import { bookingDates, formatPhone, formatPrice, PROVIDERS } from '../lib/format.js'
+import { bookingDates, formatPhone, formatPrice } from '../lib/format.js'
 import { useToast } from '../lib/toast.js'
 import { useApi } from '../lib/useApi.js'
 
 export default function BookingDetail() {
   const { id } = useParams()
   const toast = useToast()
-  const { data: booking, reload, setData, ...state } = useApi(`/bookings/${id}`)
+  const { data: booking, reload, setData, ...state } = useApi(`/bookings/${id}`, { live: 8000 })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(null) // the action being sent
 
@@ -28,9 +29,17 @@ export default function BookingDetail() {
     setBusy(null)
   }
 
+  // The operator has answered: the page shows the result at once, then fetches the booking again.
+  const settled = (payment) => {
+    const paid = payment.status === 'paid'
+    setData((b) => ({ ...b, status: paid ? 'confirmed' : b.status, payments: [payment, ...(b.payments ?? []).filter((p) => p.id !== payment.id)] }))
+    toast(paid ? 'Payment received. The booking is confirmed.' : 'The payment was declined. Nothing was debited; you can try again.', paid ? {} : { error: true })
+    reload()
+  }
+
   return (
     <Loadable {...state} reload={reload}>
-      {booking && <Detail booking={booking} reload={reload} act={act} busy={busy} error={error} />}
+      {booking && <Detail booking={booking} settled={settled} act={act} busy={busy} error={error} />}
     </Loadable>
   )
 }
@@ -74,7 +83,7 @@ function CopyButton({ text }) {
   )
 }
 
-function Detail({ booking, reload, act, busy, error }) {
+function Detail({ booking, settled, act, busy, error }) {
   const isPending = booking.status === 'pending'
   const isConfirmed = booking.status === 'confirmed'
   const needsPayment = isPending && booking.total_amount > 0
@@ -92,7 +101,7 @@ function Detail({ booking, reload, act, busy, error }) {
     ['Address', [isConfirmed && booking.property.address, booking.property.neighborhood, booking.property.city].filter(Boolean).join(', ')],
     [booking.is_mine ? 'Landlord' : 'Requested by', other.name],
     booking.notes && ['Message', booking.notes],
-    paid && ['Paid with', PROVIDERS[paid.provider]],
+    paid && ['Paid with', <Provider key="provider" provider={paid.provider} />],
     paid && ['Transaction', paid.transaction_ref],
     [booking.nights ? 'Total' : 'Visit fee', booking.total_amount > 0 ? formatPrice(booking.total_amount) : 'Free'],
   ].filter(Boolean)
@@ -127,7 +136,7 @@ function Detail({ booking, reload, act, busy, error }) {
         </section>
 
         {needsPayment && <HoldNote until={booking.held_until} />}
-        {needsPayment && booking.is_mine && <PaymentPanel key={booking.payments[0]?.status ?? 'new'} path={`/bookings/${booking.id}/payments`} amount={booking.total_amount} payments={booking.payments} onDone={reload} />}
+        {needsPayment && booking.is_mine && <PaymentPanel key={booking.payments[0]?.status ?? 'new'} path={`/bookings/${booking.id}/payments`} amount={booking.total_amount} payments={booking.payments} onDone={settled} />}
         {isPending && !needsPayment && booking.is_mine && <p className="text-muted">The landlord will confirm this visit.</p>}
         {needsPayment && !booking.is_mine && <p className="text-muted">Waiting for the tenant's payment.</p>}
         <ErrorNote>{error}</ErrorNote>

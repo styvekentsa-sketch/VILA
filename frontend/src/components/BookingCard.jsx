@@ -2,10 +2,11 @@ import { CalendarDays, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { bookingDates, formatPrice } from '../lib/format.js'
 import { coverOf } from '../lib/media.js'
+import Avatar from './Avatar.jsx'
 import { StatusBadge } from './ui.jsx'
 
-/** One request in a list. "person" is the other party, shown to landlords. */
-export default function BookingCard({ booking, person, action, index = 0 }) {
+/** One request in a list, with the other party: the tenant (for landlords) or the landlord ("with"). */
+export default function BookingCard({ booking, person, relation = 'for', action, index = 0 }) {
   const image = coverOf(booking.property)
   return (
     <li style={{ '--i': index }} className="card reveal overflow-hidden">
@@ -13,7 +14,7 @@ export default function BookingCard({ booking, person, action, index = 0 }) {
         {image && <img src={image} alt="" className="size-20 shrink-0 rounded-xl object-cover object-[50%_65%]" />}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm text-muted">{booking.nights ? 'Stay' : 'Visit'}{person && ` for ${person}`}</span>
+            <span className="flex min-w-0 items-center gap-2 text-sm text-muted">{person && <Avatar user={person} size="xs" />}<span className="truncate">{booking.nights ? 'Stay' : 'Visit'}{person && ` ${relation} ${person.name}`}</span></span>
             <StatusBadge status={booking.status} />
           </div>
           <h3 className="mt-1 line-clamp-1 font-semibold">{booking.property.title}</h3>

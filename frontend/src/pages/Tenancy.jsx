@@ -10,7 +10,7 @@ import { useApi } from '../lib/useApi.js'
 /** Tenancy management: the leases of the tenant, or of the landlord's properties. */
 export default function Tenancy() {
   const { user } = useAuth()
-  const leases = useApi('/leases')
+  const leases = useApi('/leases', { live: 10000 })
   const isLandlord = user.role === 'landlord'
   const toSign = leases.data?.filter((lease) => lease.status === 'pending_signature' && lease.is_tenant) ?? []
 

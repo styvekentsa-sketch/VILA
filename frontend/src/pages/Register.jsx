@@ -1,7 +1,8 @@
 import { Building2, KeyRound } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import AuthCard from '../components/AuthCard.jsx'
+import AvatarPicker from '../components/AvatarPicker.jsx'
 import { Button, ErrorNote, Field } from '../components/ui.jsx'
 import { useAuth } from '../context/auth.js'
 
@@ -16,6 +17,10 @@ export default function Register() {
   const [form, setForm] = useState({ role: 'tenant', name: '', email: '', phone: '', password: '', password_confirmation: '' })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
+  // Optional profile picture, sent with the form.
+  const [photo, setPhoto] = useState(null) // { file, url }
+  const [photoError, setPhotoError] = useState(null)
+  useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url) }, [photo])
 
   if (user) return <Navigate to={state?.from ?? (user.role === 'landlord' ? '/landlord' : '/')} replace />
 
@@ -24,7 +29,14 @@ export default function Register() {
     setBusy(true)
     setError(null)
     try {
-      await register(form)
+      if (photo) {
+        const body = new FormData()
+        Object.entries(form).forEach(([key, value]) => body.append(key, value))
+        body.append('avatar', photo.file)
+        await register(body)
+      } else {
+        await register(form)
+      }
     } catch (e) {
       setError(e)
       setBusy(false)
@@ -50,6 +62,11 @@ export default function Register() {
           ))}
         </fieldset>
         <Field label="Full name" autoComplete="name" required {...bind('name')} />
+        <div>
+          <p className="mb-2 text-sm font-medium">Profile photo <span className="font-normal text-muted">(optional)</span></p>
+          <AvatarPicker compact name={form.name || 'You'} url={photo?.url} error={photoError ?? error?.fields.avatar}
+            onChoose={(file) => { setPhoto({ file, url: URL.createObjectURL(file) }); setPhotoError(null) }} onRemove={() => setPhoto(null)} onError={setPhotoError} />
+        </div>
         <Field label="Email" type="email" autoComplete="email" required {...bind('email')} />
         <Field label="Mobile number" type="tel" autoComplete="tel-national" placeholder="6XX XX XX XX" required {...bind('phone')} />
         <Field label="Password" type="password" autoComplete="new-password" minLength={8} hint="At least 8 characters" required {...bind('password')} />
@@ -62,3 +79,4 @@ export default function Register() {
     </AuthCard>
   )
 }
+

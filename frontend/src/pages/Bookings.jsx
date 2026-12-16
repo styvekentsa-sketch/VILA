@@ -4,7 +4,7 @@ import { Loadable, Page } from '../components/ui.jsx'
 import { useApi } from '../lib/useApi.js'
 
 export default function Bookings() {
-  const { data, ...state } = useApi('/bookings')
+  const { data, ...state } = useApi('/bookings', { live: 10000 })
   return (
     <Page title="My bookings and visits">
       <Loadable {...state}>
@@ -14,7 +14,7 @@ export default function Bookings() {
             <Link to="/explore" className="btn btn-primary">Explore properties</Link>
           </div>
         ) : (
-          <ul className="grid grid-cols-1 gap-3">{data?.map((booking, i) => <BookingCard key={booking.id} index={i} booking={booking} />)}</ul>
+          <ul className="grid grid-cols-1 gap-3">{data?.map((booking, i) => <BookingCard key={booking.id} index={i} booking={booking} person={booking.landlord} relation="with" />)}</ul>
         )}
       </Loadable>
     </Page>

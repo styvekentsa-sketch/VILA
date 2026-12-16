@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Rules\CameroonPhone;
+use App\Services\AvatarService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -13,6 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    public function __construct(private AvatarService $avatars) {}
+
     public function register(Request $request): JsonResponse
     {
         if ($request->filled('phone')) {
@@ -26,11 +29,16 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             // Administrator accounts are never created from the public form.
             'role' => ['required', 'in:tenant,landlord'],
-        ]);
+            // A profile picture can be added when the account is created (multipart form).
+            ...AvatarService::rules(required: false),
+        ], AvatarService::messages());
 
-        $user = new User($data);
+        $user = new User(collect($data)->except('avatar')->all());
         $user->role = $data['role'];
         $user->save();
+        if ($request->hasFile('avatar')) {
+            $this->avatars->replace($user, $request->file('avatar'));
+        }
 
         return response()->json($this->session($user->refresh()), 201);
     }
@@ -54,6 +62,20 @@ class AuthController extends Controller
     public function me(Request $request): User
     {
         return $request->user();
+    }
+
+    /** Uploads or replaces the profile picture of the connected user and returns the user. */
+    public function avatar(Request $request): User
+    {
+        $request->validate(AvatarService::rules(), AvatarService::messages());
+
+        return $this->avatars->replace($request->user(), $request->file('avatar'));
+    }
+
+    /** Goes back to the initials. */
+    public function removeAvatar(Request $request): User
+    {
+        return $this->avatars->remove($request->user());
     }
 
     public function logout(Request $request): Response

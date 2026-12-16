@@ -1,6 +1,7 @@
 import { Check, Send } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import Avatar from './Avatar.jsx'
 import { useAuth } from '../context/auth.js'
 import { api } from '../lib/api.js'
 import { formatDate, today } from '../lib/format.js'
@@ -21,7 +22,7 @@ export default function Comments({ property }) {
   const submit = async (event) => {
     event.preventDefault()
     setError(null)
-    const draft = { id: `draft-${Date.now()}`, content, user: { name: user.name }, created_at: today(), sending: true }
+    const draft = { id: `draft-${Date.now()}`, content, user: { name: user.name, avatar_url: user.avatar_url }, created_at: today(), sending: true }
     setComments((list) => [draft, ...list])
     setContent('')
     try {
@@ -55,11 +56,16 @@ export default function Comments({ property }) {
       <ul className="grid gap-3">
         {comments.map((comment) => (
           <li key={comment.id} className={`card p-4 transition-opacity duration-200 ${comment.sending ? 'reveal opacity-60' : ''}`} aria-busy={comment.sending}>
-            <p className="flex justify-between gap-3 text-sm">
-              <span className="font-semibold">{comment.user.name}</span>
-              <span className="text-muted">{comment.sending ? 'Sending' : formatDate(comment.created_at)}</span>
-            </p>
-            <p className="mt-1 break-words">{comment.content}</p>
+            <div className="flex gap-3">
+              <Avatar user={comment.user} size="md" />
+              <div className="min-w-0 flex-1">
+                <p className="flex justify-between gap-3 text-sm">
+                  <span className="font-semibold">{comment.user.name}</span>
+                  <span className="shrink-0 text-muted">{comment.sending ? 'Sending' : formatDate(comment.created_at)}</span>
+                </p>
+                <p className="mt-1 break-words">{comment.content}</p>
+              </div>
+            </div>
           </li>
         ))}
       </ul>

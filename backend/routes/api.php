@@ -28,6 +28,8 @@ Route::middleware('throttle:20,1')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::post('/auth/avatar', [AuthController::class, 'avatar'])->middleware('throttle:20,1');
+    Route::delete('/auth/avatar', [AuthController::class, 'removeAvatar']);
 
     Route::put('/properties/{property}/interaction', [InteractionController::class, 'update']);
     Route::post('/properties/{property}/comments', [InteractionController::class, 'comment']);

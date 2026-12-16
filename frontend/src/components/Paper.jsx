@@ -18,7 +18,7 @@ export function PaperPage({ back, canPrint, docTitle, state, children }) {
   }, [docTitle])
 
   return (
-    <div className="min-h-dvh bg-[#eceef3] px-3 py-4 text-[#132247] sm:px-6 sm:py-8 dark:bg-night print:bg-white print:p-0">
+    <div className="min-h-dvh bg-[#eceef3] px-3 py-4 text-[#132247] sm:px-6 sm:py-8 dark:bg-page print:bg-white print:p-0">
       <style>{'@page { size: A4; margin: 0 } @media print { html, body { background: #fff !important } }'}</style>
       <nav className="mx-auto mb-4 flex max-w-[210mm] items-center justify-between gap-3 print:hidden">
         <Link to={back} className="btn btn-outline bg-card text-ink"><ArrowLeft className="size-4" /> Back</Link>

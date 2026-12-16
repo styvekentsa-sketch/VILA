@@ -54,3 +54,9 @@ export const formatMoment = (value) =>
 /** Date and time printed on receipts: "16 December 2026 at 19:05" */
 export const formatIssued = (value) =>
   new Date(value).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+
+/** The Mobile Money operators, with their logo and the numbers each one accepts. */
+export const OPERATORS = {
+  mtn_momo: { logo: '/payments/mtn-momo.svg', numbers: '67, 650-654, 680-684', tile: 'bg-[#ffcb05]' },
+  orange_money: { logo: '/payments/orange-money.png', numbers: '69, 655-659, 685-689', tile: 'bg-black' },
+}

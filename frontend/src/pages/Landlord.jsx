@@ -14,9 +14,9 @@ import { useApi } from '../lib/useApi.js'
 import { LandlordTotals } from './Tenancy.jsx'
 
 export default function Landlord() {
-  const listings = useApi('/landlord/properties')
-  const requests = useApi('/landlord/bookings')
-  const leases = useApi('/leases')
+  const listings = useApi('/landlord/properties', { live: 10000 })
+  const requests = useApi('/landlord/bookings', { live: 10000 })
+  const leases = useApi('/leases', { live: 10000 })
   const saved = useLocation().state?.saved
   const [tab, setTab] = useState('listings')
   const [error, setError] = useState(null)
@@ -94,7 +94,7 @@ export default function Landlord() {
         <Loadable {...requests} empty={requests.data?.length === 0 && 'No request received yet.'}>
           <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {requests.data?.map((booking, i) => (
-              <BookingCard key={booking.id} index={i} booking={booking} person={booking.tenant.name}
+              <BookingCard key={booking.id} index={i} booking={booking} person={booking.tenant}
                 action={booking.status === 'pending' && booking.total_amount === 0 ? (
                   <Button className="btn-lg w-full" onClick={() => act({
                     path: `/bookings/${booking.id}/confirm`, method: 'POST', list: requests,

@@ -11,7 +11,7 @@ class LeaseResource extends JsonResource
     {
         $isTenant = $this->tenant_id === $request->user()->id;
         $unlocked = $this->accessUnlocked();
-        $person = fn ($user) => ['id' => $user->id, 'name' => $user->name, 'phone' => $user->phone];
+        $person = fn ($user) => ['id' => $user->id, 'name' => $user->name, 'phone' => $user->phone, 'avatar_url' => $user->avatar_url];
         $unpaid = $this->invoices->where('status', '!=', 'paid');
 
         return [

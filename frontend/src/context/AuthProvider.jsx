@@ -36,6 +36,8 @@ export default function AuthProvider({ children }) {
     login: (form) => openSession('/auth/login', form),
     register: (form) => openSession('/auth/register', form),
     logout,
+    // A change to the profile (a new picture) shows everywhere at once, without reloading.
+    updateUser: setUser,
   }), [user, openSession, logout])
 
   // Waits for the saved session, so a connected user never sees the login page flash.

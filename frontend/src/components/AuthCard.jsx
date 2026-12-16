@@ -1,3 +1,5 @@
+import ThemeSwitch from './ThemeSwitch.jsx'
+
 export default function AuthCard({ title, subtitle, children }) {
   return (
     <div className="grid min-h-full place-items-center px-4 py-8">
@@ -6,6 +8,7 @@ export default function AuthCard({ title, subtitle, children }) {
         <h1 className="text-2xl font-bold">{title}</h1>
         <p className="mt-1 mb-6 text-muted">{subtitle}</p>
         {children}
+        <ThemeSwitch className="mt-6 border-t border-line pt-5 md:hidden" />
       </div>
     </div>
   )

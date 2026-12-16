@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -20,6 +21,9 @@ class User extends Authenticatable
 
     protected $hidden = ['password', 'remember_token'];
 
+    /** Every user sent to the app carries the address of its picture (or null: initials are shown). */
+    protected $appends = ['avatar_url'];
+
     protected function casts(): array
     {
         return [
@@ -27,6 +31,11 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_verified' => 'boolean',
         ];
+    }
+
+    protected function avatarUrl(): Attribute
+    {
+        return Attribute::get(fn () => $this->attributes['avatar'] ?? null ? '/api/media/'.$this->attributes['avatar'] : null);
     }
 
     public function isAdmin(): bool

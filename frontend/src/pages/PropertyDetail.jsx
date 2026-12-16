@@ -1,6 +1,7 @@
-import { ArrowLeft, BadgeCheck, Bath, BedDouble, Bookmark, Building2, CalendarCheck, CircleCheck, Eye, Heart, MapPin, Maximize, UserRound } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, Bath, BedDouble, Bookmark, Building2, CalendarCheck, CircleCheck, Eye, Heart, MapPin, Maximize } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import Avatar from '../components/Avatar.jsx'
 import BookingPanel from '../components/BookingPanel.jsx'
 import Comments from '../components/Comments.jsx'
 import MediaGallery from '../components/MediaGallery.jsx'
@@ -16,7 +17,7 @@ import { useInteraction } from '../lib/useInteraction.js'
 export default function PropertyDetail() {
   const { id } = useParams()
   const { state: from } = useLocation()
-  const { data, ...state } = useApi(`/properties/${id}`)
+  const { data, ...state } = useApi(`/properties/${id}`, { live: 20000 })
   // Opened from a card: its data is shown at once while the full page loads.
   const preview = String(from?.preview?.id) === id ? from.preview : null
   // The full page replaces the preview only once the picture has finished growing.
@@ -139,7 +140,7 @@ function Detail({ property }) {
           <section>
             <h2 className="mb-3 text-lg font-semibold">Landlord</h2>
             <div className="card flex items-center gap-4 p-4">
-              <span className="grid size-12 place-content-center rounded-full bg-navy text-white"><UserRound className="size-6" /></span>
+              <Avatar user={property.landlord} size="lg" />
               <div>
                 <p className="flex items-center gap-1.5 font-semibold">{property.landlord.name} {property.landlord.is_verified && <BadgeCheck className="size-4 text-coral" />}</p>
                 <p className="text-sm text-muted">{property.landlord.is_verified ? 'Verified landlord. ' : ''}Contact shared after confirmation.</p>
