@@ -292,6 +292,46 @@ class TenancyTest extends TestCase
         }
     }
 
+    public function test_open_conversation_only_fetches_newer_messages(): void
+    {
+        $lease = $this->activeLease();
+        Sanctum::actingAs($this->tenant);
+        $lastId = collect($this->getJson("/api/leases/$lease->id/messages")->json())->last()['id'];
+
+        $this->getJson("/api/leases/$lease->id/messages?after_id=$lastId")->assertOk()->assertExactJson([]);
+        $this->getJson("/api/leases/$lease->id/messages?after_id=abc")->assertJsonValidationErrors('after_id');
+
+        Sanctum::actingAs($this->landlord);
+        $newId = $this->postJson("/api/leases/$lease->id/messages", ['content' => 'The plumber comes at 10.'])->json('id');
+
+        Sanctum::actingAs($this->tenant);
+        $this->getJson("/api/leases/$lease->id/messages?after_id=$lastId")->assertJsonCount(1)
+            ->assertJsonPath('0.id', $newId)->assertJsonPath('0.is_mine', false);
+        // Fetched while the conversation is open, so it is already read.
+        $this->getJson("/api/leases/$lease->id")->assertJsonPath('unread_messages', 0);
+    }
+
+    public function test_unread_counters_follow_the_conversation(): void
+    {
+        $lease = $this->activeLease();
+        Sanctum::actingAs($this->tenant);
+        $this->getJson('/api/messages/unread')->assertOk()
+            ->assertExactJson(['total' => 1, 'leases' => [(string) $lease->id => 1]]);
+
+        $this->getJson("/api/leases/$lease->id/messages");
+        $this->getJson('/api/messages/unread')->assertExactJson(['total' => 0, 'leases' => []]);
+
+        Sanctum::actingAs($this->landlord);
+        $this->getJson('/api/messages/unread')->assertJsonPath('total', 0);
+        $this->postJson("/api/leases/$lease->id/messages", ['content' => 'Did the electrician come?']);
+        $this->postJson("/api/leases/$lease->id/messages", ['content' => 'Please tell me.']);
+
+        Sanctum::actingAs($this->tenant);
+        $this->getJson('/api/messages/unread')->assertJsonPath('total', 2)->assertJsonPath("leases.$lease->id", 2);
+        Sanctum::actingAs(User::firstWhere('email', 'bello@vila.test'));
+        $this->getJson('/api/messages/unread')->assertJsonPath('total', 0);
+    }
+
     public function test_notice_renewal_and_end_of_a_lease(): void
     {
         $lease = $this->activeLease();

@@ -47,6 +47,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/leases/{lease}/sign', [LeaseController::class, 'sign']);
     Route::post('/leases/{lease}/notice', [LeaseController::class, 'notice']);
     Route::post('/leases/{lease}/renewal', [LeaseController::class, 'renewal']);
+    Route::get('/messages/unread', [LeaseMessageController::class, 'unread']);
     Route::get('/leases/{lease}/messages', [LeaseMessageController::class, 'index']);
     Route::post('/leases/{lease}/messages', [LeaseMessageController::class, 'store'])->middleware('throttle:30,1');
     Route::post('/leases/{lease}/tickets', [MaintenanceTicketController::class, 'store']);

@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, Camera, Check, CircleHelp, Droplets, FileSignature, House, KeyRound, Lock, MessageCircle,
+  ArrowDown, ArrowLeft, Camera, Check, CircleHelp, Droplets, FileSignature, House, KeyRound, Lock, MessageCircle,
   Phone, Plus, Receipt, Refrigerator, RefreshCw, Send, ShieldCheck, Wallet, Wrench, Zap,
 } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -14,6 +14,8 @@ import {
 } from '../lib/format.js'
 import { useToast } from '../lib/toast.js'
 import { useApi } from '../lib/useApi.js'
+import { useLiveThread } from '../lib/useLiveThread.js'
+import { useUnread, useViewingConversation } from '../lib/unread.js'
 
 const TABS = [['lease', 'Lease', FileSignature], ['bills', 'Rent and bills', Wallet], ['repairs', 'Repairs', Wrench], ['messages', 'Messages', MessageCircle]]
 const INVOICE_ICONS = { monthly_rent: House, security_deposit: ShieldCheck, electricity_eneo: Zap, water_camwater: Droplets, maintenance_fee: Wrench }
@@ -34,12 +36,13 @@ function Hub({ lease, reload, setLease }) {
   const [params, setParams] = useSearchParams()
   const tab = TABS.some(([key]) => key === params.get('tab')) ? params.get('tab') : 'lease'
   const other = lease.is_tenant ? lease.landlord : lease.tenant
+  const liveUnread = useUnread(lease.id)
   const markRead = useCallback(() => setLease((l) => ({ ...l, unread_messages: 0 })), [setLease])
   const nextBill = lease.invoices.filter((invoice) => invoice.status !== 'paid').sort((a, b) => a.due_date.localeCompare(b.due_date))[0]
   const counts = {
     bills: lease.invoices.filter((invoice) => invoice.status !== 'paid').length,
     repairs: lease.open_tickets,
-    messages: lease.unread_messages,
+    messages: tab === 'messages' ? 0 : liveUnread ?? lease.unread_messages,
   }
 
   return (
@@ -75,7 +78,7 @@ function Hub({ lease, reload, setLease }) {
             <Icon className="size-5 sm:size-4" />
             <span className="leading-tight">{key === 'bills' ? <><span className="sm:hidden">Bills</span><span className="hidden sm:inline">{label}</span></> : label}</span>
             {counts[key] > 0 && (
-              <span className={`absolute top-1 right-1 min-w-5 rounded-full px-1 text-center text-[11px] leading-5 font-bold sm:static ${key === 'messages' ? 'bg-coral text-white' : 'bg-line text-ink'}`}>{counts[key]}</span>
+              <span key={counts[key]} className={`pop absolute top-1 right-1 min-w-5 rounded-full px-1 text-center text-[11px] leading-5 font-bold sm:static ${key === 'messages' ? 'bg-coral text-white' : 'bg-line text-ink'}`}>{counts[key]}</span>
             )}
           </button>
         ))}
@@ -85,7 +88,7 @@ function Hub({ lease, reload, setLease }) {
         {tab === 'lease' && <LeaseTab lease={lease} setLease={setLease} />}
         {tab === 'bills' && <BillsTab lease={lease} reload={reload} />}
         {tab === 'repairs' && <RepairsTab lease={lease} reload={reload} />}
-        {tab === 'messages' && <MessagesTab lease={lease} onRead={markRead} />}
+        {tab === 'messages' && <MessagesTab key={lease.id} lease={lease} onRead={markRead} />}
       </div>
     </Page>
   )
@@ -539,50 +542,80 @@ function Ticket({ ticket, index, isTenant, reload }) {
 
 /* ---------- Messages ---------- */
 
-/** The conversation of the lease. New messages are checked every few seconds while it is open. */
+/** Scrolls a conversation to its newest message, smoothly unless the reader asked for less motion. */
+function scrollToEnd(box) {
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  box.scrollTo({ top: box.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
+}
+
+/** The conversation of the lease. New messages appear by themselves, every few seconds, while it is open. */
 function MessagesTab({ lease, onRead }) {
   const toast = useToast()
-  const thread = useApi(`/leases/${lease.id}/messages`)
+  const path = `/leases/${lease.id}/messages`
+  const thread = useLiveThread(path)
+  useViewingConversation(lease.id)
+  const { data, merge } = thread
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(null)
+  const [unseen, setUnseen] = useState(0)
+  const [firstId, setFirstId] = useState(null)
   const list = useRef(null)
-  const { reload, setData, data } = thread
-  const count = (data?.length ?? 0) + (sending ? 1 : 0)
-
-  useEffect(() => {
-    const timer = setInterval(reload, 8000)
-    return () => clearInterval(timer)
-  }, [reload])
+  const field = useRef(null)
+  const atBottom = useRef(true)
+  const shown = useRef(null)
+  const latest = sending ?? data?.at(-1)
 
   const loaded = data !== null
   useEffect(() => { if (loaded) onRead() }, [loaded, onRead])
-  // The newest message stays in view inside the conversation; the page itself does not move.
-  useLayoutEffect(() => { if (list.current) list.current.scrollTop = list.current.scrollHeight }, [count])
+
+  // A new message scrolls into view only if the reader was already at the bottom
+  // (or wrote it): someone reading older messages is never pulled away from them.
+  // Only the conversation scrolls; the page itself does not move.
+  useLayoutEffect(() => {
+    const box = list.current
+    if (!box || !latest || shown.current === latest.id) return
+    const first = shown.current === null
+    shown.current = latest.id
+    if (first) {
+      setFirstId(latest.id)
+      box.scrollTop = box.scrollHeight
+    } else if (atBottom.current || latest.is_mine) {
+      scrollToEnd(box)
+    } else {
+      setUnseen((n) => n + 1)
+    }
+  }, [latest])
+
+  const onScroll = () => {
+    const box = list.current
+    atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 72
+    if (atBottom.current) setUnseen(0)
+  }
 
   const send = async (event) => {
     event.preventDefault()
     const content = draft.trim()
-    if (!content) return
+    if (!content || sending) return
     // Shown at once, sent in the background, and put back in the field if it fails.
     setSending({ id: 'draft', content, is_mine: true, created_at: new Date().toISOString() })
     setDraft('')
+    field.current?.focus()
     try {
-      const message = await api(`/leases/${lease.id}/messages`, { method: 'POST', body: { content } })
-      setData((list) => [...(list ?? []), message])
+      merge([await api(path, { method: 'POST', body: { content } })])
     } catch (e) {
-      setDraft(content)
+      setDraft((typed) => typed || content)
       toast(e.message)
     }
     setSending(null)
   }
 
   return (
-    <section className="card flex flex-col overflow-hidden">
+    <section className="card relative flex flex-col overflow-hidden">
       <Loadable {...thread}>
-        <ol ref={list} className="grid max-h-[55dvh] min-h-48 content-start gap-2 overflow-y-auto overscroll-contain p-4" role="log" aria-label="Conversation">
+        <ol ref={list} onScroll={onScroll} className="grid max-h-[55dvh] min-h-48 content-start gap-2 overflow-y-auto overscroll-contain p-4" role="log" aria-label="Conversation">
           {data?.length === 0 && !sending && <li className="py-10 text-center text-sm text-muted">No message yet. Everything you write here stays recorded with the lease.</li>}
           {[...(data ?? []), ...(sending ? [sending] : [])].map((message) => (
-            <li key={message.id} className={`max-w-[85%] ${message.is_mine ? 'justify-self-end' : 'justify-self-start'} ${message.id === 'draft' ? 'reveal opacity-60' : ''}`}>
+            <li key={message.id} className={`max-w-[85%] ${message.is_mine ? 'justify-self-end' : 'justify-self-start'} ${message.id === 'draft' ? 'reveal opacity-60' : ''} ${!message.is_mine && firstId !== null && message.id > firstId ? 'reveal' : ''}`}>
               <p className={`rounded-2xl px-4 py-2.5 text-sm whitespace-pre-line ${message.is_mine ? 'rounded-br-md bg-coral text-white' : 'rounded-bl-md bg-page'}`}>{message.content}</p>
               <p className={`mt-1 text-xs text-muted ${message.is_mine ? 'text-right' : ''}`}>
                 {message.id === 'draft' ? 'Sending' : `${message.is_mine ? 'You' : message.sender_name}, ${formatMoment(message.created_at)}`}
@@ -591,13 +624,19 @@ function MessagesTab({ lease, onRead }) {
           ))}
         </ol>
       </Loadable>
+      {unseen > 0 && (
+        <button type="button" onClick={() => { scrollToEnd(list.current); setUnseen(0) }}
+          className="reveal absolute bottom-32 left-1/2 inline-flex min-h-10 -translate-x-1/2 items-center gap-1.5 rounded-full bg-navy px-4 text-sm font-medium text-white shadow-lg transition-transform active:scale-95 dark:bg-white dark:text-navy">
+          <ArrowDown className="size-4" /> {unseen === 1 ? 'New message' : `${unseen} new messages`}
+        </button>
+      )}
       <form onSubmit={send} className="flex items-end gap-2 border-t border-line p-3">
         <label htmlFor="message" className="sr-only">Message to {lease.is_tenant ? lease.landlord.name : lease.tenant.name}</label>
-        <textarea id="message" rows={1} value={draft} maxLength={1000} placeholder={`Write to ${lease.is_tenant ? lease.landlord.name : lease.tenant.name}`}
+        <textarea ref={field} id="message" rows={1} value={draft} maxLength={1000} placeholder={`Write to ${lease.is_tenant ? lease.landlord.name : lease.tenant.name}`}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form.requestSubmit() } }}
           className="input min-h-12 flex-1 resize-none" />
-        <Button className="size-12 shrink-0 p-0" aria-label="Send" disabled={!draft.trim() || Boolean(sending)}>
+        <Button className="size-12 shrink-0 p-0" aria-label="Send" disabled={!draft.trim() || Boolean(sending)} onPointerDown={(e) => e.preventDefault()}>
           <SwapIcon on={Boolean(sending)} onIcon={Check} offIcon={Send} className="size-5" />
         </Button>
       </form>

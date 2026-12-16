@@ -2,6 +2,7 @@ import { Building2, CalendarCheck, CircleUserRound, Compass, KeyRound, LogIn, Pl
 import { useLayoutEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/auth.js'
+import { useUnread } from '../lib/unread.js'
 
 const item = (to, label, icon) => ({ to, label, icon })
 
@@ -21,6 +22,8 @@ export default function Shell() {
   const { pathname, hash } = useLocation()
   const onFeed = pathname === '/'
   const main = useRef(null)
+  // Unread messages of every lease, checked every few seconds; admins have no tenancy.
+  const unread = useUnread(undefined, { enabled: Boolean(user) && user.role !== 'admin' })
 
   // A new page starts at its top, unless the address points to a section.
   useLayoutEffect(() => {
@@ -47,7 +50,14 @@ export default function Shell() {
               }`
             }
           >
-            <Icon className="size-6 lg:size-5" /> {label}
+            <span className="relative">
+              <Icon className="size-6 lg:size-5" />
+              {to === '/tenancy' && unread > 0 && (
+                <span key={unread} className={`pop absolute -top-1.5 -right-2.5 min-w-5 rounded-full bg-coral px-1 text-center text-[11px] leading-5 font-bold text-white ring-2 ${onFeed ? 'ring-night' : 'ring-card'}`}>{unread > 9 ? '9+' : unread}</span>
+              )}
+            </span>
+            {label}
+            {to === '/tenancy' && unread > 0 && <span className="sr-only">, {unread} unread {unread > 1 ? 'messages' : 'message'}</span>}
           </NavLink>
         ))}
       </nav>
