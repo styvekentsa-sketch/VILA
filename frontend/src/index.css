@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+/* Light and dark values follow the device setting. The feed is always dark. */
+:root {
+  color-scheme: light dark;
+  --page: #f7f7f9;
+  --card: #ffffff;
+  --ink: #132247;
+  --muted: #586079;
+  --line: #e1e4ec;
+  --danger: #c22f2c;
+  --success: #12734a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #09090b;
+    --card: #17181c;
+    --ink: #f3f4f7;
+    --muted: #a3a8b5;
+    --line: #2c2e36;
+    --danger: #ff8f8c;
+    --success: #5fd39c;
+  }
+}
+
+@theme {
+  --color-coral: #ff5e5b;
+  --color-sunset: #ff8a4c;
+  --color-navy: #132247;
+  --color-night: #09090b;
+  /* System fonts only: nothing to download during an offline demo. */
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  /* Motion: short, decelerating curves. Frequent controls use the fastest one. */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+}
+
+@layer base {
+  body {
+    @apply bg-page text-ink antialiased;
+  }
+  button:not(:disabled), select, summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-coral;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-card;
+  }
+  /* The press feedback is immediate (Doherty) and short, because buttons are used often. */
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 font-semibold transition-[transform,filter,background-color,opacity] duration-150 select-none active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100;
+  }
+  .btn-lg {
+    @apply min-h-13 text-base;
+  }
+  .btn-ghost {
+    @apply text-ink hover:bg-page;
+  }
+  .btn-danger {
+    @apply border border-danger/40 bg-card text-danger hover:bg-danger/10;
+  }
+  .btn-primary {
+    @apply bg-coral text-night hover:brightness-95;
+  }
+  .btn-outline {
+    @apply border border-line bg-card text-ink hover:bg-page;
+  }
+  .input {
+    @apply min-h-11 w-full rounded-xl border border-line bg-card px-3 py-2 text-ink placeholder:text-muted;
+  }
+  .upload-bar {
+    @apply h-2 w-full appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-coral [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-coral [&::-webkit-progress-value]:transition-all;
+  }
+  .chip {
+    @apply inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line bg-card px-4 text-sm font-medium transition-colors duration-100 active:scale-[0.97];
+  }
+  .chip[aria-pressed="true"] {
+    @apply border-coral bg-coral text-night;
+  }
+  .skeleton {
+    @apply rounded-xl bg-line/70;
+    background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s linear infinite;
+  }
+}
+
+/* ---------- Motion ---------- */
+
+/* Masked reveal: the element slides up while a mask uncovers it, instead of a plain fade. */
+/* The mask is fully open after half the time, so a quick tap is not lost on a clipped card. */
+@keyframes reveal {
+  0% { clip-path: inset(0 0 100% 0 round 16px); transform: translateY(18px); }
+  50% { clip-path: inset(0 0 0 0 round 16px); }
+  100% { clip-path: inset(0 0 0 0 round 16px); transform: none; }
+}
+.reveal {
+  animation: reveal 380ms var(--ease-out-soft) backwards; /* no clipping left once it has arrived */
+  animation-delay: calc(min(var(--i, 0), 6) * 30ms);
+}
+/* Text lines rise from behind the edge of their own box. */
+.mask-line { overflow: hidden; padding: 4px; margin: -4px; } /* room for focus outlines */
+.mask-line > * { transform: translateY(105%); transition: transform 520ms var(--ease-out-soft); }
+[data-shown="true"] .mask-line > * { transform: none; }
+[data-shown="true"] .mask-line:nth-child(2) > * { transition-delay: 50ms; }
+[data-shown="true"] .mask-line:nth-child(3) > * { transition-delay: 100ms; }
+[data-shown="true"] .mask-line:nth-child(4) > * { transition-delay: 150ms; }
+
+/* Two icons of one control cross-fade with a little scale and blur, never a hard swap. */
+.icon-swap { display: grid; place-items: center; }
+.icon-swap > * {
+  grid-area: 1 / 1;
+  transition: opacity 180ms ease, transform 220ms var(--ease-out-soft), filter 180ms ease;
+}
+.icon-swap > [data-on="false"] { opacity: 0; transform: scale(0.5); filter: blur(4px); }
+
+/* Like and save: a quick pop, played once when the state turns on. */
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+.pop { animation: pop 320ms var(--ease-spring); }
+
+/* Success: the circle and the check are drawn, then a ring pulses once. */
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes pulse-ring {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent); }
+  to { box-shadow: 0 0 0 14px transparent; }
+}
+.success-mark { border-radius: 9999px; animation: pulse-ring 700ms 380ms ease-out both; }
+.success-mark circle { stroke-dasharray: 64; stroke-dashoffset: 64; animation: draw 380ms var(--ease-out-soft) forwards; }
+.success-mark path { stroke-dasharray: 16; stroke-dashoffset: 16; animation: draw 260ms 300ms var(--ease-out-soft) forwards; }
+
+/* Expanding blocks open from their own top edge. */
+.expander { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 320ms var(--ease-out-soft); }
+.expander[data-open="true"] { grid-template-rows: 1fr; }
+.expander > * { min-height: 0; overflow: hidden; }
+
+/* Focus sheets and dialogs: the page behind is dimmed, the sheet slides up. */
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes dialog-in { from { transform: translateY(24px) scale(0.97); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes dim-in { from { opacity: 0; } to { opacity: 1; } }
+dialog.sheet {
+  margin: auto auto 0; width: 100%; max-width: 100%; max-height: 92dvh;
+  border-radius: 24px 24px 0 0; padding: 0; background: var(--card); color: var(--ink);
+  animation: sheet-in 360ms var(--ease-out-soft);
+}
+@media (min-width: 640px) {
+  dialog.sheet { margin: auto; max-width: 26rem; border-radius: 24px; animation-name: dialog-in; }
+}
+dialog.sheet::backdrop {
+  background: rgb(9 9 11 / 0.62); backdrop-filter: blur(3px);
+  animation: dim-in 240ms ease both;
+}
+
+/* Toasts slide in from behind their mask: from the top on phones, from below on larger screens. */
+@keyframes toast-in { from { transform: translateY(var(--toast-from, -120%)); } to { transform: none; } }
+.toast { animation: toast-in 360ms var(--ease-out-soft); }
+@media (min-width: 768px) { .toast { --toast-from: 120%; } }
+
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* Frequent switches (gallery thumbnails) stay short. */
+@keyframes fade { from { opacity: 0; } }
+.fade-in { animation: fade 160ms ease-out; }
+
+/* Card to detail page: the picture grows into the gallery (View Transitions API). */
+::view-transition-group(expand) { animation-duration: 420ms; animation-timing-function: var(--ease-out-soft); }
+::view-transition-old(expand), ::view-transition-new(expand) { height: 100%; object-fit: cover; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; }
+
+/* Accessibility: people who ask for less motion get instant changes. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation-duration: 1ms !important; animation-delay: 0ms !important;
+    transition-duration: 1ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
+  }
+  .mask-line > * { transform: none; }
+}

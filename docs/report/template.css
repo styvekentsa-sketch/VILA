@@ -1,0 +1,102 @@
+/* Measurements (pt) were taken from "project cover pdf-merged.pdf":
+   US Letter, Times New Roman 11.26 on 19.45 leading, text block 93.6 to 519.6. */
+@page { size: 612pt 792pt; margin: 79pt 92.4pt 72pt 93.6pt; }
+@page cover { margin: 0; }
+
+:root { --green: #00b050; --green-dark: #008d40; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 11.26pt/19.45pt "Times New Roman", Times, serif; color: #000; }
+p { margin: 0 0 7.6pt; text-align: justify; orphans: 2; widows: 2; }
+a { color: inherit; text-decoration: none; }
+a.link { color: #0563c1; text-decoration: underline; }
+/* Unfinished items: impossible to miss, so that none reaches the printer. */
+.todo { background: #ff1e8a; color: #fff; font-weight: bold; border: 1.6pt solid #1a0010; border-radius: 2pt;
+  padding: 0 3pt; box-decoration-break: clone; -webkit-box-decoration-break: clone; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.todo::before { content: "ACTION REQUIRED — COMPLETE BEFORE PRINTING"; display: inline-block; margin-right: 4pt; padding: 0 3pt;
+  background: #1a0010; color: #00d8ff; font: bold 6.5pt/10pt Arial, Helvetica, sans-serif; letter-spacing: .3pt; vertical-align: 1pt; text-indent: 0; }
+.cover .todo { white-space: nowrap; font-size: 10.5pt; }
+.cover .todo::before { content: "ACTION REQUIRED"; }
+.todo-flag { position: absolute; right: 0; top: 300pt; width: 22pt; height: 190pt; background: #ff1e8a; border: 1.6pt solid #1a0010; border-right: 0;
+  color: #fff; font: bold 8pt/1 Arial, Helvetica, sans-serif; letter-spacing: .5pt; writing-mode: vertical-rl;
+  display: flex; align-items: center; justify-content: center; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+
+/* Cover */
+.cover { page: cover; position: relative; width: 612pt; height: 791pt; overflow: hidden; line-height: 14pt; }
+.cover > * { position: absolute; margin: 0; }
+.cover .frame { left: 0; top: 0; width: 612pt; height: 792pt; }
+.cover .state { width: 200pt; text-align: center; }
+.cover .state p { text-align: center; margin: 0 0 7.4pt; }
+.cover .center { left: 93.6pt; width: 426pt; text-align: center; }
+.cover .sup p { text-align: left; margin: 0 0 8pt; }
+.cover u { text-underline-offset: 1.5pt; }
+.big { font-size: 13.17pt; } .huge { font-size: 15pt; }
+
+/* Header and footer, added to every page except the cover by build.mjs */
+.run-head { position: absolute; left: 67.5pt; top: 33.5pt; width: 483pt; height: 34.2pt; border-bottom: 3.4pt solid var(--green);
+  text-align: center; font: italic bold 11.26pt/13pt "Times New Roman", serif; display: flex; align-items: center; justify-content: center; }
+.run-head div { text-wrap: balance; }
+.run-foot { position: absolute; left: 63.8pt; top: 727.6pt; width: 483pt; border-top: 3.4pt solid var(--green);
+  font: 10.36pt/14pt "Times New Roman", serif; }
+.run-foot i { position: absolute; left: 1pt; top: 0; }
+.run-foot span { position: absolute; right: 27.4pt; top: 0; }
+
+/* Preliminary pages */
+.prelim, .chapter, .plain { break-before: page; }
+.badge { display: block; width: max-content; min-width: 197pt; height: 48pt; margin: 1.5pt auto 24pt; padding: 12pt 27pt 0; border-radius: 8pt;
+  background: var(--green); color: #fff; text-align: center; font: bold 13.17pt/15pt "Times New Roman", serif; break-after: avoid; }
+.sign { margin: 32pt 0 0 23pt; }
+.sign p { margin: 0 0 29pt; }
+.rule { display: inline-block; width: 150pt; border-bottom: .6pt solid #000; }
+.two-col { display: flex; justify-content: space-between; margin: 20pt 7pt 0; }
+.two-col p { text-align: left; }
+.two-col .rule { width: 92pt; }
+.ribbon-text { position: relative; width: 330pt; height: 106pt; margin: 188pt auto 0; color: #fff; text-align: center; font: bold 13.17pt/24pt "Times New Roman", serif; }
+.ribbon-text svg { position: absolute; inset: 0; overflow: visible; }
+.ribbon-text div { position: relative; padding-top: 25pt; }
+
+/* Headings */
+h2 { font-size: 13.17pt; line-height: 23pt; margin: 0 0 8pt; text-align: justify; break-after: avoid; }
+h2.center { text-align: center; }
+h3 { font-size: 12.2pt; line-height: 19pt; margin: 11pt 0 8pt; break-after: avoid; }
+h4 { font-size: 11.26pt; line-height: 19.45pt; margin: 8pt 0 5pt; break-after: avoid; }
+
+/* Lists */
+ul { margin: 0 0 8pt; padding: 0; list-style: none; }
+li { position: relative; margin-left: 34pt; text-align: justify; }
+li::before { content: "\2022"; position: absolute; left: -12pt; }
+ul.diamond li::before { content: "\2756"; left: -17pt; font: 8.5pt/19.45pt "Segoe UI Symbol", sans-serif; }
+ol { margin: 0 0 8pt; padding-left: 34pt; } ol li { margin: 0; } ol li::before { content: none; }
+.lettered { margin-left: 33.6pt; } .lettered h4 { margin: 0; position: relative; }
+.lettered h4 span { position: absolute; left: -17pt; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 4pt 0 10pt; }
+th, td { border: .6pt solid #000; padding: 1pt 5.5pt; text-align: left; vertical-align: top; line-height: 17pt; }
+th { text-align: center; }
+table.dict { font-size: 9.2pt; } table.dict th, table.dict td { line-height: 12.5pt; }
+tr { break-inside: avoid; }
+
+/* Figures */
+figure { margin: 8pt 0 10pt; text-align: center; break-inside: avoid; }
+figure img { max-width: 426pt; max-height: 470pt; }
+.pair { display: flex; gap: 10pt; break-inside: avoid; }
+.pair figure { flex: 1; }
+.pair img { max-width: 200pt; }
+.new-page { break-before: page; }
+/* computer screens: two fit on one page */
+figure img[src*="receipt"] { max-height: 560pt; border: 0.5pt solid #c9ccd4; } /* printed A4 receipt */
+figure img:is([src*="landlord"], [src*="admin"]) { max-height: 215pt; }
+figure svg { max-width: 426pt; height: auto; }
+figcaption { margin-top: 4pt; font: italic bold 10.36pt/15pt "Times New Roman", serif; }
+figcaption u { margin-right: 3pt; }
+.pending { height: 150pt; border: 1pt dashed #999; color: #666; display: grid; place-content: center; padding: 0 30pt; }
+
+/* Table of contents and list of figures */
+.toc-row { display: flex; align-items: baseline; line-height: 17.75pt; }
+.toc-row b, .toc-row span { flex: none; max-width: 416pt; }
+.toc-row::after { content: attr(data-page); order: 3; }
+.toc-row i { flex: 1; overflow: hidden; height: 12pt; line-height: 12pt; margin: 0 1pt; font-style: normal; white-space: nowrap; direction: rtl; }
+.toc-row i::before { content: "................................................................................................................................................................................"; }
+.toc-row.l1.gap { margin-top: 17.75pt; } .toc-row.bold { font-weight: bold; }
+.toc-row.l2 { padding-left: 17pt; } .toc-row.l3 { padding-left: 34pt; }
+.lof .toc-row { line-height: 21.2pt; font-size: 10.4pt; }

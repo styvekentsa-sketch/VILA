@@ -1,0 +1,13 @@
+{
+  "name": "vila-hnd-report",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "capture": "node capture.mjs"
+  },
+  "dependencies": {
+    "pagedjs": "^0.4.3",
+    "puppeteer-core": "^26.1.0"
+  }
+}
