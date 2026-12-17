@@ -1,10 +1,12 @@
 import { Bookmark, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import DiscoverTabs from '../components/DiscoverTabs.jsx'
+import GuestLogin from '../components/GuestLogin.jsx'
 import { ScrollRow } from '../components/motion.jsx'
 import PropertyCard from '../components/PropertyCard.jsx'
 import { Button, Loadable, Page } from '../components/ui.jsx'
-import { useRequireLogin } from '../context/auth.js'
+import { useAuth, useRequireLogin } from '../context/auth.js'
 import { LISTING_TYPES } from '../lib/format.js'
 import { useApi } from '../lib/useApi.js'
 
@@ -12,6 +14,7 @@ export default function Explore() {
   // Filters live in the address bar, so a search can be shared or reloaded.
   const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState(params.get('search') ?? '')
+  const { user } = useAuth()
   const requireLogin = useRequireLogin()
   // The chip changes at once; the previous results stay visible until the new ones arrive.
   const { data, ...state } = useApi(`/properties?${params}`, { keep: true })
@@ -27,7 +30,13 @@ export default function Explore() {
   const saved = params.get('saved')
 
   return (
-    <Page title="Explore" wide>
+    <Page wide>
+      <h1 className="sr-only">Explore</h1>
+      {/* Visitors on phones have no bottom bar: their "Log in" sits at the end of the tabs. */}
+      <div className="-mt-2 mb-4 flex items-center justify-between gap-3 border-b border-line md:-mt-4">
+        <DiscoverTabs />
+        {!user && <GuestLogin />}
+      </div>
       <form role="search" onSubmit={(e) => { e.preventDefault(); update('search', search.trim()) }} className="flex gap-2">
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search" placeholder="City, neighborhood or title" className="input min-h-12" />
         <Button aria-label="Search" className="min-h-12 px-5"><Search className="size-5" /></Button>

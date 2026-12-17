@@ -220,3 +220,8 @@ main {
   scrollbar-color: var(--line) transparent;
 }
 main:hover { scrollbar-color: var(--muted) transparent; }
+
+/* The bar under the active discovery tab draws itself from the centre. */
+@keyframes tab-bar { from { scale: 0 1; } }
+.tab-bar { animation: tab-bar 220ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .tab-bar { animation: none; } }

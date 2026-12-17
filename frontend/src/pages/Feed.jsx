@@ -1,7 +1,11 @@
-import { Bath, BedDouble, BadgeCheck, Bookmark, Compass, Heart, MapPin, Maximize, MessageCircle, RotateCcw, Volume2, VolumeX, WifiOff } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Bath, BedDouble, BadgeCheck, Bookmark, Compass, Heart, MapPin, Maximize, MessageCircle, RotateCcw, Volume2, VolumeX, WifiOff, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Avatar from '../components/Avatar.jsx'
+import DiscoverTabs from '../components/DiscoverTabs.jsx'
+import GuestLogin from '../components/GuestLogin.jsx'
+import { BrowsePanel, FeedPanel, WELCOME_CLOSED } from '../components/FeedPanel.jsx'
+import { useAuth } from '../context/auth.js'
 import { ExpandLink, SwapIcon } from '../components/motion.jsx'
 import { formatPrice, LISTING_TYPES } from '../lib/format.js'
 import { coverOf, videoOf } from '../lib/media.js'
@@ -11,19 +15,65 @@ import { useInteraction } from '../lib/useInteraction.js'
 
 export default function Feed() {
   const { items, done, error, loadMore, retry } = useFeed()
+  const { user } = useAuth()
   const [muted, setMuted] = useState(true) // browsers only autoplay muted videos
+  const [current, setCurrent] = useState(0)
+  const [welcome, setWelcome] = useState(() => !localStorage.getItem(WELCOME_CLOSED))
   const scroller = useRef(null)
   useEdgeResistance(scroller, 'y', items?.length > 0)
 
+  const goTo = useCallback((index) => {
+    scroller.current?.children[index]?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }, [])
+  const closeWelcome = () => {
+    localStorage.setItem(WELCOME_CLOSED, '1')
+    setWelcome(false)
+  }
+
+  // On a computer, the arrow keys move from one property to the next.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('input, textarea, select, [contenteditable]')) return
+      const step = { ArrowDown: 1, PageDown: 1, j: 1, ArrowUp: -1, PageUp: -1, k: -1 }[e.key]
+      if (!step || !items?.length) return
+      e.preventDefault()
+      goTo(Math.max(0, Math.min(items.length - 1, current + step)))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [current, items, goTo])
+
   return (
-    <div className="relative mx-auto h-full overflow-hidden bg-black text-white md:max-w-[calc(100dvh*9/16)]">
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-between p-4">
-        <img src="/vila-logo.png" alt="VILA" className="size-11 rounded-xl bg-white p-1 md:invisible" />
+    // Phones: the feed fills the screen. Computers: the feed is framed like a phone,
+    // with the details of the property and the next ones beside it.
+    <div className="h-full md:flex md:justify-center md:gap-6 md:p-4 lg:p-6">
+    {items?.length > 0 && <BrowsePanel user={user} />}
+    <div className="relative mx-auto h-full overflow-hidden bg-black text-white md:mx-0 md:w-[calc((100dvh-2rem)*9/16)] md:max-w-full md:shrink-0 md:rounded-3xl md:shadow-xl md:shadow-navy/15 md:ring-1 md:ring-line lg:w-[calc((100dvh-3rem)*9/16)]">
+      {/* Logo, the two discovery tabs in the middle, and the sound: one row, aligned on their centres.
+          Visitors on phones have no bottom bar, so "Log in" joins the row: the tabs then
+          take the free space between the logo and the buttons instead of the exact centre. */}
+      <header className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between bg-gradient-to-b from-black/35 to-transparent pb-8 ${user ? 'p-4' : 'gap-2 p-3 md:p-4'}`}>
+        <img src="/vila-logo.png" alt="VILA" className={`shrink-0 rounded-xl bg-white p-1 md:invisible ${user ? 'size-11' : 'size-10 md:size-11'}`} />
+        <DiscoverTabs overlay className={`pointer-events-auto ${user ? 'absolute left-1/2 -translate-x-1/2' : 'flex-1 justify-center max-md:gap-3 md:absolute md:left-1/2 md:flex-none md:-translate-x-1/2'}`} />
+        {!user && <GuestLogin overlay className="pointer-events-auto ml-auto" />}
         <button onClick={() => setMuted(!muted)} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
-          className="pointer-events-auto grid size-12 place-content-center rounded-full bg-black/45 transition-transform duration-100 active:scale-90">
+          className={`pointer-events-auto grid shrink-0 place-content-center rounded-full bg-black/45 transition-transform duration-100 active:scale-90 ${user ? 'size-12' : 'size-11 md:size-12'}`}>
           <SwapIcon on={!muted} onIcon={Volume2} offIcon={VolumeX} />
         </button>
       </header>
+
+      {/* A short welcome for visitors, on the first property only; computers show it beside the feed. */}
+      {!user && welcome && current === 0 && items?.length > 0 && (
+        <aside aria-label="Welcome to VILA" className="reveal absolute inset-x-3 top-20 z-20 rounded-2xl bg-night/88 p-4 text-white shadow-lg ring-1 ring-white/10 xl:hidden">
+          <button type="button" onClick={closeWelcome} aria-label="Close the welcome" className="absolute top-1 right-1 grid size-11 place-content-center rounded-full text-white/70 hover:text-white"><X className="size-5" /></button>
+          <p className="pr-8 text-base leading-snug font-semibold">Homes in Douala and Yaoundé, shown in video.</p>
+          <p className="mt-1 text-sm leading-snug text-white/75">Book a stay or a visit, sign your lease and pay rent and bills by Mobile Money.</p>
+          <div className="mt-3 flex gap-2">
+            <Link to="/register" className="btn btn-primary min-h-11 flex-1 whitespace-nowrap">Sign up</Link>
+            <Link to="/login" className="btn min-h-11 flex-1 bg-white/12 text-white hover:bg-white/20">Log in</Link>
+          </div>
+        </aside>
+      )}
 
       {error && !items && (
         <div className="grid h-full place-content-center justify-items-center gap-4 p-8 text-center">
@@ -45,16 +95,18 @@ export default function Feed() {
         <div ref={scroller} className="h-full snap-y snap-mandatory overflow-y-scroll [scrollbar-width:none]">
           {items.map((property, i) => (
             // The next page is requested two slides before the end.
-            <Slide key={property.id} property={property} muted={muted} onVisible={i >= items.length - 2 ? loadMore : undefined} />
+            <Slide key={property.id} index={i} property={property} muted={muted} onActive={setCurrent} onVisible={i >= items.length - 2 ? loadMore : undefined} />
           ))}
           {done && <EndSlide onRestart={() => scroller.current.scrollTo({ top: 0, behavior: 'smooth' })} />}
         </div>
       )}
     </div>
+    {items?.length > 0 && <FeedPanel user={user} items={items} current={current} onGo={goTo} welcome={!user} />}
+    </div>
   )
 }
 
-function Slide({ property, muted, onVisible }) {
+function Slide({ index, property, muted, onActive, onVisible }) {
   const slideRef = useRef(null)
   const videoRef = useRef(null)
   const [videoFailed, setVideoFailed] = useState(false)
@@ -71,6 +123,7 @@ function Slide({ property, muted, onVisible }) {
       if (entry.isIntersecting) {
         videoRef.current?.play().catch(() => {})
         setShown(true)
+        onActive?.(index)
         onVisible?.()
       } else {
         videoRef.current?.pause()
@@ -78,7 +131,7 @@ function Slide({ property, muted, onVisible }) {
     }, { threshold: 0.6 })
     observer.observe(slideRef.current)
     return () => observer.disconnect()
-  }, [onVisible])
+  }, [onVisible, onActive, index])
 
   return (
     <article ref={slideRef} data-shown={shown} data-expand-scope className="relative h-full snap-start snap-always overflow-hidden">
