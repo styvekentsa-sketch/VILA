@@ -1,21 +1,22 @@
-import { Building2, CalendarCheck, CircleUserRound, Compass, KeyRound, LogIn, Play, ShieldCheck } from 'lucide-react'
+import { Bell, Building2, CalendarCheck, CircleUserRound, Compass, KeyRound, LogIn, Play, ShieldCheck } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/auth.js'
-import { useUnread } from '../lib/unread.js'
+import { useActivityCount, useUnread } from '../lib/unread.js'
 import Avatar from './Avatar.jsx'
 import { ThemeButton } from './ThemeSwitch.jsx'
 
-const item = (to, label, icon) => ({ to, label, icon })
+// `short` is the label of the bottom bar of phones, where six items share the width.
+const item = (to, label, icon, short = label) => ({ to, label, icon, short })
 
 function navItems(user) {
   const items = [item('/', 'Feed', Play), item('/explore', 'Explore', Compass)]
   if (!user) return [...items, item('/login', 'Log in', LogIn)]
   if (user.role === 'tenant') items.push(item('/bookings', 'Bookings', CalendarCheck))
-  else items.push(item('/landlord', 'My listings', Building2))
+  else items.push(item('/landlord', 'My listings', Building2, 'Listings'))
   if (user.role === 'admin') items.push(item('/admin', 'Admin', ShieldCheck))
   else items.push(item('/tenancy', 'Tenancy', KeyRound))
-  return [...items, item('/account', 'Account', CircleUserRound)]
+  return [...items, item('/activity', 'Activity', Bell), item('/account', 'Account', CircleUserRound)]
 }
 
 /** Bottom bar on phones, icon rail on tablets, labelled sidebar on desktop. */
@@ -26,6 +27,9 @@ export default function Shell() {
   const main = useRef(null)
   // Unread messages of every lease, checked every few seconds; admins have no tenancy.
   const unread = useUnread(undefined, { enabled: Boolean(user) && user.role !== 'admin' })
+  // New comments, likes, requests, payments... since the Activity page was last opened.
+  const activity = useActivityCount({ enabled: Boolean(user) })
+  const badges = { '/tenancy': [unread, 'unread message', 'unread messages'], '/activity': [activity, 'new activity', 'new activities'] }
 
   // A new page starts at its top, unless the address points to a section.
   useLayoutEffect(() => {
@@ -41,7 +45,9 @@ export default function Shell() {
         <Link to="/" className="mb-4 hidden md:block">
           <img src="/vila-logo.png" alt="VILA home" className="size-12 rounded-xl bg-white p-1" />
         </Link>
-        {navItems(user).map(({ to, label, icon: Icon }) => (
+        {navItems(user).map(({ to, label, short, icon: Icon }) => {
+          const [count, one, many] = badges[to] ?? [0]
+          return (
           <NavLink
             key={to}
             to={to}
@@ -54,17 +60,18 @@ export default function Shell() {
           >
             <span className="relative flex">
               {to === '/account' ? <Avatar user={user} size="size-6 text-[10px] lg:size-5 lg:text-[9px]" className="align-top" /> : <Icon className="size-6 lg:size-5" />}
-              {to === '/tenancy' && unread > 0 && (
-                <span key={unread} aria-hidden="true" className={`pop absolute -top-1.5 -right-2.5 min-w-5 lg:hidden rounded-full bg-coral px-1 text-center text-[11px] leading-5 font-bold text-white ring-2 ring-card`}>{unread > 9 ? '9+' : unread}</span>
+              {count > 0 && (
+                <span key={count} aria-hidden="true" className="pop absolute -top-1.5 -right-2.5 min-w-5 rounded-full bg-coral px-1 text-center text-[11px] leading-5 font-bold text-white ring-2 ring-card lg:hidden">{count > 9 ? '9+' : count}</span>
               )}
             </span>
-            {label}
-            {to === '/tenancy' && unread > 0 && (
-              <span key={unread} aria-hidden="true" className="pop ml-auto hidden min-w-6 rounded-full bg-coral px-1.5 text-center text-xs leading-6 font-bold text-white lg:inline-block">{unread > 9 ? '9+' : unread}</span>
+            <span className="md:hidden">{short}</span><span className="hidden md:inline">{label}</span>
+            {count > 0 && (
+              <span key={count} aria-hidden="true" className="pop ml-auto hidden min-w-6 rounded-full bg-coral px-1.5 text-center text-xs leading-6 font-bold text-white lg:inline-block">{count > 9 ? '9+' : count}</span>
             )}
-            {to === '/tenancy' && unread > 0 && <span className="sr-only">, {unread} unread {unread > 1 ? 'messages' : 'message'}</span>}
+            {count > 0 && <span className="sr-only">, {count} {count > 1 ? many : one}</span>}
           </NavLink>
-        ))}
+          )
+        })}
         <ThemeButton className="mt-auto hidden md:flex" />
       </nav>
       {/* The only scroll area of the app. "relative" keeps hidden form fields

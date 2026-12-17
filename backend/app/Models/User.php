@@ -19,7 +19,7 @@ class User extends Authenticatable
     // able to promote or verify themselves through a form submission.
     protected $fillable = ['name', 'email', 'phone', 'password', 'avatar'];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'activity_seen_at'];
 
     /** Every user sent to the app carries the address of its picture (or null: initials are shown). */
     protected $appends = ['avatar_url'];
@@ -30,6 +30,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_verified' => 'boolean',
+            'activity_seen_at' => 'datetime',
         ];
     }
 

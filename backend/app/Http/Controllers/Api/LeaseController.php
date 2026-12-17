@@ -10,6 +10,7 @@ use App\Models\Message;
 use App\Models\Property;
 use App\Models\RentInvoice;
 use App\Models\User;
+use App\Services\ActivityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -20,6 +21,8 @@ use Illuminate\Validation\ValidationException;
 /** Digital tenancy agreements: proposal, signature, notice and end. */
 class LeaseController extends Controller
 {
+    public function __construct(private ActivityService $activity) {}
+
     private const RELATIONS = ['property.media', 'tenant', 'landlord', 'booking', 'invoices', 'tickets'];
 
     /** The leases of the connected user, as tenant or as landlord. */
@@ -88,6 +91,8 @@ class LeaseController extends Controller
             ] + collect($data)->only(['start_date', 'end_date', 'monthly_rent', 'payment_due_day', 'access_instructions', 'terms_summary'])->all());
         });
 
+        $this->activity->record($lease->tenant_id, 'lease_offered', $request->user(), $property, '/tenancy/'.$lease->id, $lease->lease_code, $lease->monthly_rent);
+
         return response()->json($this->present($request, $lease), 201);
     }
 
@@ -112,6 +117,7 @@ class LeaseController extends Controller
             }
             $this->invoice($lease, 'monthly_rent', $lease->start_date->format('F Y'), $lease->monthly_rent, $lease->start_date);
         });
+        $this->activity->record($lease->landlord_id, 'lease_signed', $request->user(), $lease->property, '/tenancy/'.$lease->id, $lease->lease_code);
 
         return $this->present($request, $lease);
     }
@@ -124,6 +130,7 @@ class LeaseController extends Controller
 
         $this->changeStatus($lease, ['active'], 'notice_given');
         $this->post($request->user(), $lease, trim('Notice given: I will end the lease on '.$lease->end_date->format('j F Y').'. '.$note));
+        $this->activity->record($lease->otherParty($request->user()), 'notice_given', $request->user(), $lease->property, '/tenancy/'.$lease->id.'?tab=messages', 'End on '.$lease->end_date->format('j F Y'));
 
         return $this->present($request, $lease);
     }
@@ -151,6 +158,7 @@ class LeaseController extends Controller
     {
         Gate::authorize('manage', $lease);
         $this->changeStatus($lease, ['active', 'notice_given', 'pending_signature'], 'ended');
+        $this->activity->record($lease->tenant_id, 'lease_ended', $request->user(), $lease->property, '/tenancy/'.$lease->id, $lease->lease_code);
 
         return $this->present($request, $lease);
     }

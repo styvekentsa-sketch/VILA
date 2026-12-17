@@ -24,7 +24,7 @@ function schema() {
     if (!table) throw new Error(`Table "${name}" is missing from ${DB.pathname}. Run "php artisan migrate" in backend, or set VILA_DB.`)
     const { sql } = table
     const columns = db.prepare(`PRAGMA table_info(${name})`).all()
-      .filter((c) => !['remember_token', 'email_verified_at'].includes(c.name))
+      .filter((c) => !['remember_token', 'email_verified_at', 'activity_seen_at'].includes(c.name))
       .map((c) => {
         const values = sql.match(new RegExp(`check \\("${c.name}" in \\(([^)]*)\\)`, 'i'))
         return {

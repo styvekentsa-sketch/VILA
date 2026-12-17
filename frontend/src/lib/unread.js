@@ -3,7 +3,8 @@ import { api } from './api.js'
 
 /**
  * Unread message counters, shared by the whole app: the Tenancy item of the
- * navigation, the Messages tab of a lease and the lease cards.
+ * navigation, the Messages tab of a lease and the lease cards. The same check
+ * brings the number of new items of the Activity page, for its badge.
  *
  * One check of GET /messages/unread serves every component on screen. Checks run
  * every INTERVAL ms while at least one component listens and the browser tab is
@@ -11,7 +12,7 @@ import { api } from './api.js'
  * counted as read, since its messages are marked read as they arrive.
  */
 const INTERVAL = 5000
-let state = { total: null, leases: {}, viewing: null }
+let state = { total: null, leases: {}, viewing: null, activity: 0 }
 const listeners = new Set()
 let timer = null
 let controller = null
@@ -26,8 +27,8 @@ async function check() {
   controller = mine
   let wait = INTERVAL
   try {
-    const { total, leases } = await api('/messages/unread', { signal: mine.signal })
-    if (total !== state.total || JSON.stringify(leases) !== JSON.stringify(state.leases)) set({ ...state, total, leases })
+    const { total, leases, activity = 0 } = await api('/messages/unread', { signal: mine.signal })
+    if (total !== state.total || activity !== state.activity || JSON.stringify(leases) !== JSON.stringify(state.leases)) set({ ...state, total, leases, activity })
   } catch (e) {
     if (e.name === 'AbortError') return
     wait = INTERVAL * 4
@@ -61,7 +62,7 @@ function subscribe(listener) {
       stop()
       document.removeEventListener('visibilitychange', onVisibility)
       // Nobody is connected any more (log out): the next user starts from a fresh count.
-      state = { total: null, leases: {}, viewing: null }
+      state = { total: null, leases: {}, viewing: null, activity: 0 }
     }
   }
 }
@@ -88,10 +89,21 @@ export function useViewingConversation(id) {
     // Everything in it was read while it was open: no old count comes back on leaving.
     return () => {
       const left = state.leases[id] ?? 0
-      set({ total: state.total === null ? null : state.total - left, leases: { ...state.leases, [id]: 0 }, viewing: null })
+      set({ ...state, total: state.total === null ? null : state.total - left, leases: { ...state.leases, [id]: 0 }, viewing: null })
       check()
     }
   }, [id])
+}
+
+/** New items of the Activity page since it was last opened. */
+export function useActivityCount({ enabled = true } = {}) {
+  useSyncExternalStore(enabled ? subscribe : noop, snapshot)
+  return enabled ? state.activity : 0
+}
+
+/** The Activity page is open: its badge goes back to zero at once. */
+export function markActivitySeen() {
+  if (state.activity) set({ ...state, activity: 0 })
 }
 
 const noop = () => () => {}

@@ -2,6 +2,7 @@ import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import Shell from './components/Shell.jsx'
 import { useAuth } from './context/auth.js'
 import Account from './pages/Account.jsx'
+import Activity from './pages/Activity.jsx'
 import Admin from './pages/Admin.jsx'
 import BookingDetail from './pages/BookingDetail.jsx'
 import Bookings from './pages/Bookings.jsx'
@@ -44,6 +45,7 @@ export default function App() {
 
         <Route element={<Only />}>
           <Route path="account" element={<Account />} />
+          <Route path="activity" element={<Activity />} />
           <Route path="bookings" element={<Bookings />} />
           <Route path="bookings/:id" element={<BookingDetail />} />
         </Route>

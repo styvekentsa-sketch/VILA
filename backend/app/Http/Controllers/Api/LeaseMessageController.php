@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Activity;
 use App\Models\Lease;
 use App\Models\Message;
 use Illuminate\Http\JsonResponse;
@@ -45,7 +46,12 @@ class LeaseMessageController extends Controller
             ->pluck('unread', 'lease_id')
             ->map(fn ($count) => (int) $count);
 
-        return ['total' => $leases->sum(), 'leases' => (object) $leases->all()];
+        // The same check also brings the count of new activity, so the navigation needs one request.
+        return [
+            'total' => $leases->sum(),
+            'leases' => (object) $leases->all(),
+            'activity' => Activity::unseenBy($request->user())->count(),
+        ];
     }
 
     public function store(Request $request, Lease $lease): JsonResponse

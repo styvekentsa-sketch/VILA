@@ -5,13 +5,14 @@ namespace App\Services\Payments;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\RentInvoice;
+use App\Services\ActivityService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class PaymentService
 {
-    public function __construct(private MobileMoneyGateway $gateway) {}
+    public function __construct(private MobileMoneyGateway $gateway, private ActivityService $activity) {}
 
     /** Step 1: record a pending payment, then ask the operator to debit the customer. */
     public function start(Booking $booking, string $provider, string $phone): Payment
@@ -99,6 +100,8 @@ class PaymentService
                 }
                 $payment->update(['status' => 'paid', 'paid_at' => now()]);
                 $invoice->update(['status' => 'paid', 'payment_id' => $payment->id, 'paid_at' => $payment->paid_at]);
+                $lease = $invoice->lease;
+                $this->activity->record($lease->landlord_id, 'invoice_paid', $lease->tenant, $lease->property, '/tenancy/'.$lease->id.'?tab=bills', $invoice->period_label, $payment->amount);
 
                 return $payment;
             }
@@ -114,6 +117,7 @@ class PaymentService
 
             $payment->update(['status' => 'paid', 'paid_at' => now()]);
             $booking->update(['status' => 'confirmed']);
+            $this->activity->record($booking->property->landlord_id, 'booking_paid', $booking->tenant, $booking->property, '/bookings/'.$booking->id, null, $payment->amount);
 
             return $payment;
         });

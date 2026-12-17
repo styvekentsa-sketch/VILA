@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\BookingResource;
 use App\Models\Booking;
 use App\Models\Property;
+use App\Services\ActivityService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,8 @@ use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
+    public function __construct(private ActivityService $activity) {}
+
     private const RELATIONS = ['property.media', 'property.landlord', 'tenant', 'payments'];
 
     /** Requests made by the connected user. */
@@ -71,6 +74,8 @@ class BookingController extends Controller
             return $booking;
         });
 
+        $this->activity->record($property->landlord_id, $booking->isStay() ? 'booking_request' : 'visit_request', $request->user(), $property, '/bookings/'.$booking->id, null, $booking->total_amount ?: null);
+
         return response()->json(new BookingResource($booking->load(self::RELATIONS)), 201);
     }
 
@@ -108,7 +113,13 @@ class BookingController extends Controller
             $current->payments()->where('status', 'pending')->update(['status' => 'failed']);
         });
 
-        return new BookingResource($booking->refresh()->load(self::RELATIONS));
+        $booking->refresh()->load(self::RELATIONS);
+        // The other party hears about it: the landlord of a cancellation, the tenant of a confirmation.
+        $status === 'cancelled'
+            ? $this->activity->record($booking->property->landlord_id, 'booking_cancelled', request()->user(), $booking->property, '/bookings/'.$booking->id)
+            : $this->activity->record($booking->tenant_id, 'visit_confirmed', request()->user(), $booking->property, '/bookings/'.$booking->id);
+
+        return new BookingResource($booking);
     }
 
     private function stay(Request $request, Property $property): array

@@ -141,6 +141,12 @@ try {
   await tab.waitForSelector('main li a[href^="/tenancy/"]')
   await shot('landlord-tenancy')
 
+  // What happened to the listings: comments, likes, saves, requests and payments.
+  await tab.setViewport(PHONE)
+  await open('/activity', 'main ul li button')
+  await shot('activity')
+  await tab.setViewport(DESKTOP)
+
   // The form is filled in for the picture but not sent.
   await open('/landlord/new', 'input[type=file]')
   const [video, photos] = await tab.$$('input[type=file]')

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\MaintenanceTicketResource;
 use App\Models\Lease;
 use App\Models\MaintenanceTicket;
+use App\Services\ActivityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -15,6 +16,8 @@ use Illuminate\Validation\ValidationException;
 /** Repairs reported by the tenant and followed up by the landlord. */
 class MaintenanceTicketController extends Controller
 {
+    public function __construct(private ActivityService $activity) {}
+
     public function store(Request $request, Lease $lease): JsonResponse
     {
         Gate::authorize('participate', $lease);
@@ -44,6 +47,8 @@ class MaintenanceTicketController extends Controller
             'status' => 'open',
         ] + collect($data)->except('photo')->all());
 
+        $this->activity->record($lease->landlord_id, 'repair_reported', $request->user(), $lease->property, '/tenancy/'.$lease->id.'?tab=repairs', $ticket->title);
+
         return response()->json(new MaintenanceTicketResource($ticket), 201);
     }
 
@@ -68,6 +73,13 @@ class MaintenanceTicketController extends Controller
         $ticket->update($data + [
             'resolved_at' => in_array($data['status'], ['resolved', 'closed'], true) ? ($ticket->resolved_at ?? now()) : null,
         ]);
+
+        $this->activity->record(
+            $isLandlord ? $lease->tenant_id : $lease->landlord_id,
+            $isLandlord ? 'repair_updated' : 'repair_closed',
+            $request->user(), $lease->property, '/tenancy/'.$lease->id.'?tab=repairs',
+            $ticket->title.' - '.str_replace('_', ' ', $ticket->status),
+        );
 
         return new MaintenanceTicketResource($ticket);
     }

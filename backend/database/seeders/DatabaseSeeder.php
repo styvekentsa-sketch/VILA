@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             PropertySeeder::class,
             ActivitySeeder::class,
             TenancySeeder::class,
+            ActivityFeedSeeder::class,
         ]);
     }
 }

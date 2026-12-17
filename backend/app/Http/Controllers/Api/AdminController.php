@@ -7,12 +7,15 @@ use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\ActivityService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class AdminController extends Controller
 {
+    public function __construct(private ActivityService $activity) {}
+
     public function overview(): array
     {
         $countBy = fn (Builder $query, string $column) => $query
@@ -44,6 +47,7 @@ class AdminController extends Controller
     {
         $status = $request->validate(['status' => ['required', 'in:approved,rejected']])['status'];
         $property->forceFill(['status' => $status])->save();
+        $this->activity->record($property->landlord_id, 'listing_'.$status, null, $property, $status === 'approved' ? '/properties/'.$property->id : '/landlord/'.$property->id.'/edit');
 
         return response()->json($property);
     }

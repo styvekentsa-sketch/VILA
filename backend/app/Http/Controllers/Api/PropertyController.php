@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PropertyRequest;
 use App\Models\Property;
+use App\Services\ActivityService;
 use App\Services\PropertyMediaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,8 @@ use Illuminate\Validation\ValidationException;
 
 class PropertyController extends Controller
 {
+    public function __construct(private ActivityService $activity) {}
+
     /** Public list used by the feed and the search page: approved listings, newest first. */
     public function index(Request $request): JsonResponse
     {
@@ -96,6 +99,8 @@ class PropertyController extends Controller
             return $property;
         });
 
+        $this->activity->admins('listing_pending', $request->user(), $property, '/admin');
+
         return response()->json($property->load('media'), 201);
     }
 
@@ -104,10 +109,14 @@ class PropertyController extends Controller
         Gate::authorize('update', $property);
 
         $property->fill($request->attributesToSave());
-        if ($property->isDirty() && ! $request->user()->isAdmin()) {
+        $review = $property->isDirty() && ! $request->user()->isAdmin();
+        if ($review) {
             $property->status = 'pending'; // changed content is reviewed again
         }
         $property->save();
+        if ($review) {
+            $this->activity->admins('listing_pending', $request->user(), $property, '/admin');
+        }
 
         return response()->json($property);
     }
@@ -121,6 +130,7 @@ class PropertyController extends Controller
         $media->apply($property, $request);
         if (! $request->user()->isAdmin()) {
             $property->forceFill(['status' => 'pending'])->save(); // new files are reviewed too
+            $this->activity->admins('listing_pending', $request->user(), $property, '/admin');
         }
 
         return response()->json($property->load('media'));

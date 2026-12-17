@@ -7,6 +7,7 @@ use App\Http\Resources\RentInvoiceResource;
 use App\Models\Lease;
 use App\Models\RentInvoice;
 use App\Rules\CameroonPhone;
+use App\Services\ActivityService;
 use App\Services\Payments\PaymentService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -18,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 /** Rent, deposit and utility bills of a lease, paid with Mobile Money. */
 class RentInvoiceController extends Controller
 {
-    public function __construct(private PaymentService $payments) {}
+    public function __construct(private PaymentService $payments, private ActivityService $activity) {}
 
     /** One invoice, with what its receipt ("quittance de loyer") shows. */
     public function show(RentInvoice $invoice): RentInvoiceResource
@@ -61,6 +62,8 @@ class RentInvoiceController extends Controller
             'type' => $type,
             'status' => 'unpaid',
         ]);
+
+        $this->activity->record($lease->tenant_id, 'invoice_issued', $request->user(), $lease->property, '/tenancy/'.$lease->id.'?tab=bills', $invoice->period_label, $invoice->amount);
 
         return response()->json(new RentInvoiceResource($invoice), 201);
     }

@@ -316,10 +316,10 @@ class TenancyTest extends TestCase
         $lease = $this->activeLease();
         Sanctum::actingAs($this->tenant);
         $this->getJson('/api/messages/unread')->assertOk()
-            ->assertExactJson(['total' => 1, 'leases' => [(string) $lease->id => 1]]);
+            ->assertJsonPath('total', 1)->assertJsonPath('leases', [(string) $lease->id => 1]);
 
         $this->getJson("/api/leases/$lease->id/messages");
-        $this->getJson('/api/messages/unread')->assertExactJson(['total' => 0, 'leases' => []]);
+        $this->getJson('/api/messages/unread')->assertJsonPath('total', 0)->assertJsonPath('leases', []);
 
         Sanctum::actingAs($this->landlord);
         $this->getJson('/api/messages/unread')->assertJsonPath('total', 0);
