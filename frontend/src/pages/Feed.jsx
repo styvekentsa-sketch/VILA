@@ -1,10 +1,9 @@
-import { Bath, BedDouble, BadgeCheck, Bookmark, Compass, Heart, MapPin, Maximize, MessageCircle, RotateCcw, Volume2, VolumeX, WifiOff, X } from 'lucide-react'
+import { Bath, BedDouble, BadgeCheck, Bookmark, Compass, Heart, MapPin, Maximize, MessageCircle, RotateCcw, Volume2, VolumeX, WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Avatar from '../components/Avatar.jsx'
 import DiscoverTabs from '../components/DiscoverTabs.jsx'
 import GuestLogin from '../components/GuestLogin.jsx'
-import { BrowsePanel, FeedPanel, WELCOME_CLOSED } from '../components/FeedPanel.jsx'
 import { useAuth } from '../context/auth.js'
 import { ExpandLink, SwapIcon } from '../components/motion.jsx'
 import { formatPrice, LISTING_TYPES } from '../lib/format.js'
@@ -18,17 +17,12 @@ export default function Feed() {
   const { user } = useAuth()
   const [muted, setMuted] = useState(true) // browsers only autoplay muted videos
   const [current, setCurrent] = useState(0)
-  const [welcome, setWelcome] = useState(() => !localStorage.getItem(WELCOME_CLOSED))
   const scroller = useRef(null)
   useEdgeResistance(scroller, 'y', items?.length > 0)
 
   const goTo = useCallback((index) => {
     scroller.current?.children[index]?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }, [])
-  const closeWelcome = () => {
-    localStorage.setItem(WELCOME_CLOSED, '1')
-    setWelcome(false)
-  }
 
   // On a computer, the arrow keys move from one property to the next.
   useEffect(() => {
@@ -45,9 +39,8 @@ export default function Feed() {
 
   return (
     // Phones: the feed fills the screen. Computers: the feed is framed like a phone,
-    // with the details of the property and the next ones beside it.
-    <div className="h-full md:flex md:justify-center md:gap-6 md:p-4 lg:p-6">
-    {items?.length > 0 && <BrowsePanel user={user} />}
+    // alone in the middle, so nothing competes with the video.
+    <div className="h-full md:flex md:justify-center md:p-4 lg:p-6">
     <div className="relative mx-auto h-full overflow-hidden bg-black text-white md:mx-0 md:w-[calc((100dvh-2rem)*9/16)] md:max-w-full md:shrink-0 md:rounded-3xl md:shadow-xl md:shadow-navy/15 md:ring-1 md:ring-line lg:w-[calc((100dvh-3rem)*9/16)]">
       {/* Logo, the two discovery tabs in the middle, and the sound: one row, aligned on their centres.
           Visitors on phones have no bottom bar, so "Log in" joins the row: the tabs then
@@ -61,19 +54,6 @@ export default function Feed() {
           <SwapIcon on={!muted} onIcon={Volume2} offIcon={VolumeX} />
         </button>
       </header>
-
-      {/* A short welcome for visitors, on the first property only; computers show it beside the feed. */}
-      {!user && welcome && current === 0 && items?.length > 0 && (
-        <aside aria-label="Welcome to VILA" className="reveal absolute inset-x-3 top-20 z-20 rounded-2xl bg-night/88 p-4 text-white shadow-lg ring-1 ring-white/10 xl:hidden">
-          <button type="button" onClick={closeWelcome} aria-label="Close the welcome" className="absolute top-1 right-1 grid size-11 place-content-center rounded-full text-white/70 hover:text-white"><X className="size-5" /></button>
-          <p className="pr-8 text-base leading-snug font-semibold">Homes in Douala and Yaoundé, shown in video.</p>
-          <p className="mt-1 text-sm leading-snug text-white/75">Book a stay or a visit, sign your lease and pay rent and bills by Mobile Money.</p>
-          <div className="mt-3 flex gap-2">
-            <Link to="/register" className="btn btn-primary min-h-11 flex-1 whitespace-nowrap">Sign up</Link>
-            <Link to="/login" className="btn min-h-11 flex-1 bg-white/12 text-white hover:bg-white/20">Log in</Link>
-          </div>
-        </aside>
-      )}
 
       {error && !items && (
         <div className="grid h-full place-content-center justify-items-center gap-4 p-8 text-center">
@@ -101,7 +81,6 @@ export default function Feed() {
         </div>
       )}
     </div>
-    {items?.length > 0 && <FeedPanel user={user} items={items} current={current} onGo={goTo} welcome={!user} />}
     </div>
   )
 }

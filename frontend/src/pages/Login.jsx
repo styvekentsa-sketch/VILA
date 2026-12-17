@@ -5,7 +5,7 @@ import DemoAccounts from '../components/DemoAccounts.jsx'
 import { Button, ErrorNote, Field } from '../components/ui.jsx'
 import { useAuth } from '../context/auth.js'
 
-const HOME = { tenant: '/', landlord: '/landlord', admin: '/admin' }
+const HOME = { tenant: '/feed', landlord: '/landlord', admin: '/admin' }
 
 export default function Login() {
   const { user, login } = useAuth()

@@ -11,7 +11,7 @@ import { ThemeButton } from './ThemeSwitch.jsx'
 const item = (to, label, icon, short = label) => ({ to, label, icon, short })
 
 function navItems(user) {
-  const items = [item('/', 'Feed', Play)]
+  const items = [item('/feed', 'Feed', Play)]
   if (!user) return [...items, item('/login', 'Log in', LogIn), item('/register', 'Sign up', UserPlus)]
   if (user.role === 'tenant') items.push(item('/bookings', 'Bookings', CalendarCheck))
   else items.push(item('/landlord', 'My listings', Building2, 'Listings'))
@@ -24,8 +24,8 @@ function navItems(user) {
 export default function Shell() {
   const { user } = useAuth()
   const { pathname, hash } = useLocation()
-  const onFeed = pathname === '/'
-  // Feed stays lit on both tabs of the discovery view: For you (/) and Explore.
+  const onFeed = pathname === '/feed'
+  // Feed stays lit on both tabs of the discovery view: For you (/feed) and Explore.
   const onDiscover = onFeed || pathname === '/explore'
   const main = useRef(null)
   // Unread messages of every lease, checked every few seconds; admins have no tenancy.
@@ -55,10 +55,9 @@ export default function Shell() {
           <NavLink
             key={to}
             to={to}
-            end={to === '/'}
             className={({ isActive }) =>
               `flex min-h-14 flex-1 flex-col transition-[opacity,background-color] duration-100 items-center justify-center gap-0.5 text-[11px] font-medium md:min-h-12 md:flex-none md:rounded-xl lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-base ${
-                isActive || (to === '/' && onDiscover) ? 'font-semibold md:bg-coral/15 [&_svg]:text-coral' : 'opacity-75 hover:opacity-100 active:opacity-100'
+                isActive || (to === '/feed' && onDiscover) ? 'font-semibold md:bg-coral/15 [&_svg]:text-coral' : 'opacity-75 hover:opacity-100 active:opacity-100'
               }`
             }
           >

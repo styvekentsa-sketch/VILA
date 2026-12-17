@@ -13,7 +13,7 @@ export default class ErrorBoundary extends Component {
     return (
       <div className="grid h-dvh place-content-center justify-items-center gap-4 p-6 text-center">
         <p>This page could not be displayed.</p>
-        <a href="/" className="btn btn-primary">Back to the feed</a>
+        <a href="/feed" className="btn btn-primary">Back to the feed</a>
       </div>
     )
   }

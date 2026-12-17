@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom'
 
-const TABS = [['/explore', 'Explore'], ['/', 'For you']]
+const TABS = [['/explore', 'Explore'], ['/feed', 'For you']]
 
 /**
  * The two ways to discover properties, side by side like the top of a video

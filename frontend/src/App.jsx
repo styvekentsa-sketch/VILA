@@ -8,6 +8,7 @@ import BookingDetail from './pages/BookingDetail.jsx'
 import Bookings from './pages/Bookings.jsx'
 import Explore from './pages/Explore.jsx'
 import Feed from './pages/Feed.jsx'
+import Landing from './pages/Landing.jsx'
 import Landlord from './pages/Landlord.jsx'
 import LeaseDetail from './pages/LeaseDetail.jsx'
 import LeaseForm from './pages/LeaseForm.jsx'
@@ -18,6 +19,12 @@ import Receipt from './pages/Receipt.jsx'
 import Register from './pages/Register.jsx'
 import RentReceipt from './pages/RentReceipt.jsx'
 import Tenancy from './pages/Tenancy.jsx'
+
+/** Visitors land on the presentation of VILA; members go straight to the feed. */
+function Home() {
+  const { user } = useAuth()
+  return user ? <Navigate to="/feed" replace /> : <Landing />
+}
 
 /** Keeps pages away from users who cannot use them. The API checks the same rules. */
 function Only({ roles }) {
@@ -36,8 +43,9 @@ export default function App() {
         <Route path="bookings/:id/receipt" element={<Receipt />} />
         <Route path="invoices/:id/receipt" element={<RentReceipt />} />
       </Route>
+      <Route index element={<Home />} />
       <Route element={<Shell />}>
-        <Route index element={<Feed />} />
+        <Route path="feed" element={<Feed />} />
         <Route path="explore" element={<Explore />} />
         <Route path="properties/:id" element={<PropertyDetail />} />
         <Route path="login" element={<Login />} />

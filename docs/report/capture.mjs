@@ -42,7 +42,7 @@ async function login(role) {
 
 try {
   await tab.setViewport(PHONE)
-  await open('/', 'video')
+  await open('/feed', 'video')
   await playing()
   await shot('feed-mobile')
 

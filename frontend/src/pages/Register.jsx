@@ -14,7 +14,7 @@ const ROLE_CHOICES = [
 export default function Register() {
   const { user, register } = useAuth()
   const { state } = useLocation()
-  const [form, setForm] = useState({ role: 'tenant', name: '', email: '', phone: '', password: '', password_confirmation: '' })
+  const [form, setForm] = useState({ role: state?.role === 'landlord' ? 'landlord' : 'tenant', name: '', email: '', phone: '', password: '', password_confirmation: '' })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   // Optional profile picture, sent with the form.
@@ -22,7 +22,7 @@ export default function Register() {
   const [photoError, setPhotoError] = useState(null)
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url) }, [photo])
 
-  if (user) return <Navigate to={state?.from ?? (user.role === 'landlord' ? '/landlord' : '/')} replace />
+  if (user) return <Navigate to={state?.from ?? (user.role === 'landlord' ? '/landlord' : '/feed')} replace />
 
   const submit = async (event) => {
     event.preventDefault()
